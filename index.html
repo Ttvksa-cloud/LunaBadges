@@ -499,9 +499,18 @@
                     </div>
                 </div>
 
-                <div>
-                    <label for="input-ends" class="block text-xs font-bold text-gray-300 mb-1">الموعد (اختياري): نهاية التوفر أو بداية الإطلاق</label>
-                    <input type="datetime-local" id="input-ends" class="field font-code" dir="ltr">
+                <div class="p-4 rounded-2xl bg-twitch-neonBlue/10 border border-twitch-neonBlue/30 space-y-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="input-starts" class="block text-xs font-bold text-gray-300 mb-1">🚀 وقت بداية التفعيل (اختياري)</label>
+                            <input type="datetime-local" id="input-starts" class="field font-code" dir="ltr">
+                        </div>
+                        <div>
+                            <label for="input-ends" class="block text-xs font-bold text-gray-300 mb-1">⏳ وقت الانتهاء (اختياري)</label>
+                            <input type="datetime-local" id="input-ends" class="field font-code" dir="ltr">
+                        </div>
+                    </div>
+                    <p id="auto-status-note" class="text-[11px] text-twitch-neonBlue">الحالة تتغير تلقائياً: قريباً ← متاح (لما يبدأ) ← منتهي (لما ينتهي). ما تحتاجين تعدلينها يدوي.</p>
                 </div>
 
                 <div>
@@ -671,10 +680,28 @@
             const raw = localStorage.getItem(STORE_KEY);
             if (raw) {
                 const parsed = JSON.parse(raw);
-                if (Array.isArray(parsed)) return parsed;
+                if (Array.isArray(parsed)) return parsed.map(migrateBadge);
             }
         } catch (e) { /* ignore */ }
         return defaultBadges();
+    }
+
+    // Old data: a "soon" badge kept its launch date in endsAt. Move it to startsAt.
+    function migrateBadge(b) {
+        if (b && b.status === 'soon' && b.endsAt && !b.startsAt) {
+            return Object.assign({}, b, { startsAt: b.endsAt, endsAt: null });
+        }
+        return b;
+    }
+
+    // The real status of a badge right now (soon -> available -> expired by dates).
+    function effStatus(b, now) {
+        now = now || Date.now();
+        const s = b.startsAt, e = b.endsAt;
+        if (!s && !e) return b.status;
+        if (s && now < s) return 'soon';
+        if (e && now >= e) return 'unavailable';
+        return 'available';
     }
 
     function persist() {
@@ -782,7 +809,7 @@
     /* ---------- Stats ---------- */
     function updateStats() {
         const counts = { available: 0, soon: 0, unavailable: 0 };
-        badges.forEach(b => { if (counts[b.status] !== undefined) counts[b.status]++; });
+        badges.forEach(b => { const k = effStatus(b); if (counts[k] !== undefined) counts[k]++; });
         ['available', 'soon', 'unavailable'].forEach(k => {
             $('stat-' + k).textContent = counts[k];
             $('stat-' + k + '-m').textContent = counts[k];
@@ -793,7 +820,7 @@
     function getFiltered() {
         const q = searchQuery.trim().toLowerCase();
         return badges.filter(b => {
-            if (statusFilter !== 'all' && b.status !== statusFilter) return false;
+            if (statusFilter !== 'all' && effStatus(b) !== statusFilter) return false;
             if (categoryFilter !== 'all' && b.category !== categoryFilter) return false;
             if (gameFilter !== 'all' && (b.gameName || '') !== gameFilter) return false;
             if (q) {
@@ -832,17 +859,17 @@
 
     /* ---------- Rendering ---------- */
     function timerChip(b) {
-        if (!b.endsAt) return '';
-        return '<span class="font-code text-[11px] text-twitch-neonBlue" dir="ltr" data-card-timer="' + esc(b.endsAt) + '"></span>';
+        if (!b.startsAt && !b.endsAt) return '';
+        return '<span class="font-code text-[11px] text-twitch-neonBlue" dir="ltr" data-badge-timer="' + esc(b.id) + '"></span>';
     }
 
     function gridCard(b) {
-        const st = STATUS[b.status] || STATUS.available;
+        const st = STATUS[effStatus(b)] || STATUS.available;
         const cat = categoryTag(b.category);
         const isSelected = selectedBadgeIds.has(b.id);
 
         return '' +
-        '<div data-open="' + esc(b.id) + '" class="badge-card status-' + esc(b.status) + ' ios-glass rounded-3xl p-4 flex flex-col justify-between cursor-pointer relative group ' + (isSelected ? 'selected' : '') + '">' +
+        '<div data-open="' + esc(b.id) + '" class="badge-card status-' + esc(effStatus(b)) + ' ios-glass rounded-3xl p-4 flex flex-col justify-between cursor-pointer relative group ' + (isSelected ? 'selected' : '') + '">' +
             (isSelectMode ? '<input type="checkbox" data-select-id="' + esc(b.id) + '" ' + (isSelected ? 'checked' : '') + ' aria-label="تحديد" class="absolute top-3 left-3 w-5 h-5 accent-twitch-purple cursor-pointer z-10">' : '') +
             '<div>' +
                 '<div class="flex items-center justify-between gap-2 mb-3">' +
@@ -858,17 +885,17 @@
                 '<p class="text-xs text-gray-400 mb-2 truncate">' + esc(b.reqText || 'انقر للرؤية والتفاصيل') + '</p>' +
             '</div>' +
             '<div class="pt-3 border-t border-white/10 mt-2 flex items-center justify-between text-xs text-gray-400 gap-2">' +
-                (b.endsAt ? timerChip(b) : '<span class="text-[11px]">انقر للتفاصيل 🔍</span>') +
+                ((b.startsAt || b.endsAt) ? timerChip(b) : '<span class="text-[11px]">انقر للتفاصيل 🔍</span>') +
                 '<button type="button" data-edit="' + esc(b.id) + '" aria-label="تعديل" class="hover:text-white p-1 rounded-lg hover:bg-white/10">' + svg('pen', 'w-4 h-4') + '</button>' +
             '</div>' +
         '</div>';
     }
 
     function listCard(b) {
-        const st = STATUS[b.status] || STATUS.available;
+        const st = STATUS[effStatus(b)] || STATUS.available;
         const isSelected = selectedBadgeIds.has(b.id);
         return '' +
-        '<div data-open="' + esc(b.id) + '" class="badge-card status-' + esc(b.status) + ' ios-glass rounded-2xl p-3.5 flex items-center justify-between gap-4 cursor-pointer ' + (isSelected ? 'selected' : '') + '">' +
+        '<div data-open="' + esc(b.id) + '" class="badge-card status-' + esc(effStatus(b)) + ' ios-glass rounded-2xl p-3.5 flex items-center justify-between gap-4 cursor-pointer ' + (isSelected ? 'selected' : '') + '">' +
             '<div class="flex items-center gap-3 min-w-0">' +
                 (isSelectMode ? '<input type="checkbox" data-select-id="' + esc(b.id) + '" ' + (isSelected ? 'checked' : '') + ' aria-label="تحديد" class="w-5 h-5 accent-twitch-purple cursor-pointer">' : '') +
                 '<div class="relative w-12 h-12 bg-black/50 rounded-xl flex items-center justify-center border border-twitch-purple/30 flex-shrink-0 shadow-md">' + renderBadgeImage(badgeImages(b)[0], 'w-8 h-8') + imgCountChip(b) + '</div>' +
@@ -910,13 +937,33 @@
     }
 
     /* ---------- Timers ---------- */
+    let lastStatusSig = null;
     function tickTimers() {
         const now = Date.now();
-        document.querySelectorAll('[data-card-timer]').forEach(el => {
-            const end = Number(el.dataset.cardTimer);
-            const diff = end - now;
-            if (diff <= 0) { el.textContent = 'انتهى'; el.className = 'font-code text-[11px] text-twitch-neonRed'; }
-            else { el.textContent = '⏳ ' + formatRemaining(diff); el.className = 'font-code text-[11px] text-twitch-neonBlue'; }
+
+        // If any badge changed phase (soon -> available -> expired), redraw everything.
+        const sig = badges.map(b => effStatus(b, now)).join(',');
+        const changed = lastStatusSig !== null && sig !== lastStatusSig;
+        lastStatusSig = sig;
+        if (changed) { render(); return; }
+
+        const byId = new Map(badges.map(b => [b.id, b]));
+        document.querySelectorAll('[data-badge-timer]').forEach(el => {
+            const b = byId.get(el.dataset.badgeTimer);
+            if (!b) return;
+            const st = effStatus(b, now);
+            if (st === 'soon') {
+                el.textContent = '🚀 يبدأ بعد ' + formatRemaining(b.startsAt - now);
+                el.className = 'font-code text-[11px] text-twitch-neonBlue';
+            } else if (st === 'available' && b.endsAt) {
+                el.textContent = '⏳ ينتهي بعد ' + formatRemaining(b.endsAt - now);
+                el.className = 'font-code text-[11px] text-twitch-neonGreen';
+            } else if (st === 'unavailable') {
+                el.textContent = 'انتهى';
+                el.className = 'font-code text-[11px] text-twitch-neonRed';
+            } else {
+                el.textContent = '';
+            }
         });
         if (detailId && !$('badge-detail-modal').hidden) updateDetailTimer();
     }
@@ -926,21 +973,35 @@
         const el = $('detail-timer');
         const label = $('detail-timer-label');
         if (!b) return;
-        if (!b.endsAt) {
+        const now = Date.now();
+        const stKey = effStatus(b, now);
+        const st = STATUS[stKey] || STATUS.available;
+
+        const statusEl = $('detail-status');
+        statusEl.textContent = st.label;
+        statusEl.className = 'px-3 py-1 rounded-full text-xs font-bold border ' + st.cls;
+        $('badge-detail-modal').dataset.status = stKey;
+
+        if (!b.startsAt && !b.endsAt) {
             label.textContent = 'الموعد:';
             el.textContent = 'لم يُحدد موعد';
-            el.classList.remove('expired');
             el.className = 'timer text-base font-bold text-gray-400';
-            return;
-        }
-        const diff = b.endsAt - Date.now();
-        label.textContent = b.status === 'soon' ? 'يبدأ خلال:' : 'ينتهي خلال:';
-        if (diff <= 0) {
+        } else if (stKey === 'soon') {
+            label.textContent = 'يبدأ التفعيل خلال:';
+            el.textContent = formatRemaining(b.startsAt - now);
+            el.className = 'timer text-xl font-extrabold font-code text-twitch-neonBlue';
+        } else if (stKey === 'available' && b.endsAt) {
+            label.textContent = 'ينتهي خلال:';
+            el.textContent = formatRemaining(b.endsAt - now);
+            el.className = 'timer text-xl font-extrabold font-code text-twitch-neonGreen';
+        } else if (stKey === 'available') {
+            label.textContent = 'الحالة:';
+            el.textContent = 'متاح الآن';
+            el.className = 'timer text-xl font-extrabold text-twitch-neonGreen';
+        } else {
+            label.textContent = 'الحالة:';
             el.textContent = 'انتهى الوقت';
             el.className = 'timer expired text-xl font-extrabold font-code';
-        } else {
-            el.textContent = formatRemaining(diff);
-            el.className = 'timer text-xl font-extrabold font-code text-twitch-neonBlue';
         }
     }
     setInterval(tickTimers, 1000);
@@ -968,7 +1029,7 @@
         const b = badges.find(x => x.id === id);
         if (!b) return;
         detailId = id;
-        const st = STATUS[b.status] || STATUS.available;
+        const st = STATUS[effStatus(b)] || STATUS.available;
         const cat = categoryTag(b.category);
 
         $('detail-title').textContent = b.title;
@@ -991,7 +1052,6 @@
         $('detail-req').textContent = b.reqText || '';
 
         updateDetailTimer();
-        $('badge-detail-modal').dataset.status = b.status;
         $('badge-detail-modal').hidden = false;
     }
     function closeDetail() {
@@ -1018,12 +1078,23 @@
             $('input-req-text').value = b.reqText || '';
             $('input-description').value = b.description || '';
             $('input-ends').value = b.endsAt ? toLocalInputValue(b.endsAt) : '';
+            $('input-starts').value = b.startsAt ? toLocalInputValue(b.startsAt) : '';
+            $('input-status').value = effStatus(b);
         }
 
         renderImageSlots();
+        syncStatusLock();
         $('badge-modal').hidden = false;
         setTimeout(() => $('input-title').focus(), 50);
     }
+    function syncStatusLock() {
+        const auto = !!($('input-starts').value || $('input-ends').value);
+        $('input-status').disabled = auto;
+        $('auto-status-note').hidden = !auto;
+    }
+    $('input-starts').addEventListener('input', syncStatusLock);
+    $('input-ends').addEventListener('input', syncStatusLock);
+
     function closeForm() { $('badge-modal').hidden = true; }
 
     function slotPreview(url) {
@@ -1118,19 +1189,25 @@
 
         const endsRaw = $('input-ends').value;
         const endsAt = endsRaw ? new Date(endsRaw).getTime() : null;
+        const startsRaw = $('input-starts').value;
+        const startsAt = startsRaw ? new Date(startsRaw).getTime() : null;
+        const okEnd = endsAt && !isNaN(endsAt) ? endsAt : null;
+        const okStart = startsAt && !isNaN(startsAt) ? startsAt : null;
+        if (okStart && okEnd && okEnd <= okStart) { toast('وقت الانتهاء لازم يكون بعد وقت البداية.', true); return; }
 
         const data = {
             id: id || String(Date.now()),
             title: $('input-title').value.trim(),
             code: code,
-            status: $('input-status').value,
+            status: effStatus({ status: $('input-status').value, startsAt: okStart, endsAt: okEnd }),
             category: $('input-category').value,
             gameName: $('input-game-name').value.trim(),
             images: images,
             imageUrl: images[0] || '',
             reqText: $('input-req-text').value.trim(),
             description: $('input-description').value.trim(),
-            endsAt: (endsAt && !isNaN(endsAt)) ? endsAt : null
+            startsAt: okStart,
+            endsAt: okEnd
         };
         if (!data.title || !data.code) { toast('الاسم والرمز مطلوبان.', true); return; }
 

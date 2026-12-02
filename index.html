@@ -1032,10 +1032,10 @@
             if (!b) return;
             const st = effStatus(b, now);
             if (st === 'soon') {
-                el.textContent = '🚀 يبدأ بعد ' + formatRemaining(b.startsAt - now);
+                el.textContent = '🚀 ' + formatRemaining(b.startsAt - now);
                 el.className = 'font-code text-[11px] text-twitch-neonBlue';
             } else if (st === 'available' && b.endsAt) {
-                el.textContent = '⏳ ينتهي بعد ' + formatRemaining(b.endsAt - now);
+                el.textContent = '⏳ ' + formatRemaining(b.endsAt - now);
                 el.className = 'font-code text-[11px] text-twitch-neonGreen';
             } else if (st === 'unavailable') {
                 el.textContent = 'انتهى';

@@ -618,6 +618,7 @@
                     <input type="text" id="game-name-new" maxlength="60" required placeholder="اسم اللعبة (مثال: Valorant)" class="field">
                     <button type="submit" class="ios-button px-4 py-2.5 rounded-2xl text-xs font-bold text-white bg-twitch-purple hover:bg-twitch-purpleDark flex-shrink-0">إضافة</button>
                 </form>
+                <p id="game-hint" class="text-[11px] text-gray-500 mb-3"></p>
                 <ul id="games-list" class="space-y-2"></ul>
                 <p class="text-[11px] text-gray-500">عند حذف لعبة، تُزال من الشارات المرتبطة بها وتبقى الشارات نفسها.</p>
             </div>
@@ -1466,7 +1467,16 @@
 
     /* ---------- Games manager ---------- */
     function renderGamesList() {
-        $('games-list').innerHTML = games.length ? games.map((g, i) => {
+        const q = ($('game-name-new').value || '').trim().toLowerCase();
+        const rows = games.map((g, i) => ({ g: g, i: i })).filter(x => !q || x.g.toLowerCase().includes(q));
+        const exact = q && games.some(g => g.toLowerCase() === q);
+        const hint = $('game-hint');
+        if (!q) { hint.textContent = 'عدد الألعاب: ' + games.length; hint.className = 'text-[11px] text-gray-500 mb-3'; }
+        else if (exact) { hint.textContent = '✅ هذي اللعبة موجودة مسبقاً (تحت)'; hint.className = 'text-xs font-bold text-twitch-neonGreen mb-3'; }
+        else if (rows.length) { hint.textContent = 'ألعاب مشابهة موجودة تحت، تأكدي إنها مو نفسها'; hint.className = 'text-xs text-twitch-neonBlue mb-3'; }
+        else { hint.textContent = '✨ لعبة جديدة، اضغطي إضافة'; hint.className = 'text-xs font-bold text-twitch-neonGreen mb-3'; }
+        $('games-list').innerHTML = rows.length ? rows.map(x => {
+            const g = x.g, i = x.i;
             const count = badges.filter(b => b.gameName === g).length;
             return '<li class="flex items-center justify-between gap-3 bg-black/30 border border-white/10 rounded-2xl px-3 py-2.5">' +
                 '<div class="flex items-center gap-2.5 min-w-0">' +
@@ -1476,9 +1486,11 @@
                 '</div>' +
                 '<button type="button" data-del-game="' + i + '" aria-label="حذف اللعبة" class="p-1.5 rounded-lg text-twitch-neonRed hover:bg-twitch-neonRed/15">' + svg('trash', 'w-4 h-4') + '</button>' +
             '</li>';
-        }).join('') : '<li class="text-xs text-gray-400 text-center py-4">لا توجد ألعاب. أضف لعبة جديدة من الأعلى.</li>';
+        }).join('') : (q ? '' : '<li class="text-xs text-gray-400 text-center py-4">لا توجد ألعاب. أضف لعبة جديدة من الأعلى.</li>');
     }
+    $('game-name-new').addEventListener('input', renderGamesList);
     function openGames() {
+        $('game-name-new').value = '';
         renderGamesList();
         $('games-modal').hidden = false;
         setTimeout(() => $('game-name-new').focus(), 50);

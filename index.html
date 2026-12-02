@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Twitch Badges Hub | منصة بادجات تويتش الاحترافية</title>
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.97.0"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&family=Space+Grotesk:wght@600;700&display=swap">
 <script>
     tailwind.config = {
@@ -165,6 +166,14 @@
     .thumb-btn[aria-pressed="true"] { border-color: rgb(var(--st, 169, 112, 255)); box-shadow: 0 0 14px rgba(var(--st, 169, 112, 255), 0.55); }
     .img-count { position: absolute; bottom: -6px; left: -6px; background: #08070d; color: #fff; font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 9999px; border: 1px solid rgba(255,255,255,0.35); }
 
+    [hidden] { display: none !important; }
+    body:not(.is-staff) .staff-only { display: none !important; }
+    body:not(.is-owner) .owner-only { display: none !important; }
+    body.is-staff .guest-only { display: none !important; }
+    .collect-btn { width: 1.9rem; height: 1.9rem; border-radius: 0.7rem; display: inline-flex; align-items: center; justify-content: center; font-size: 0.95rem; color: #9ca3af; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); transition: all 0.2s; }
+    .collect-btn:hover { color: #fff; border-color: rgba(255,255,255,0.4); }
+    .collect-btn.on { background: rgba(0,245,212,0.15); border-color: rgba(0,245,212,0.6); }
+
     .view-btn { color: #9ca3af; }
     .view-btn:hover { color: #fff; }
     .view-btn[aria-pressed="true"] { background: var(--accent); color: #fff; box-shadow: 0 0 14px var(--accent-glow); }
@@ -257,12 +266,16 @@
 
             <!-- Header Action Buttons -->
             <div class="flex items-center gap-2.5">
-                <button id="toggle-select-mode-btn" type="button" class="ios-button bg-white/10 hover:bg-white/20 text-white font-bold px-3.5 py-2.5 rounded-2xl border border-white/15 text-xs flex items-center gap-2 backdrop-blur-md">
-                    <span data-icon="checkSquare" data-cls="w-4 h-4 text-twitch-neonGreen"></span>
-                    <span id="select-mode-btn-text" class="hidden sm:inline">تحديد وحذف جماعي</span>
+
+                <button id="suggest-btn" type="button" class="ios-button bg-white/10 hover:bg-white/20 text-white font-bold px-3.5 py-2.5 rounded-2xl border border-white/15 text-xs flex items-center gap-2 backdrop-blur-md">
+                    <span>💡</span><span class="hidden sm:inline">اقتراح / طلب</span>
                 </button>
 
-                <button id="add-btn" type="button" class="ios-button bg-gradient-to-r from-twitch-purple to-twitch-purpleLight hover:from-twitch-purpleDark hover:to-twitch-purple text-white font-bold px-4 py-2.5 rounded-2xl transition-all shadow-glass-glow border border-white/20 flex items-center gap-2 text-sm">
+                <button id="login-btn" type="button" class="guest-only ios-button bg-white/5 hover:bg-white/15 text-gray-300 font-bold px-3 py-2.5 rounded-2xl border border-white/10 text-xs flex items-center gap-2" aria-label="دخول المشرفين">
+                    <span>🔐</span><span class="hidden md:inline">دخول المشرفين</span>
+                </button>
+
+                <button id="add-btn" type="button" class="staff-only ios-button bg-gradient-to-r from-twitch-purple to-twitch-purpleLight hover:from-twitch-purpleDark hover:to-twitch-purple text-white font-bold px-4 py-2.5 rounded-2xl transition-all shadow-glass-glow border border-white/20 flex items-center gap-2 text-sm">
                     <span data-icon="plus" data-cls="w-4 h-4"></span>
                     <span class="hidden sm:inline">إضافة شارة</span>
                 </button>
@@ -288,6 +301,24 @@
                 <div id="stat-unavailable-m" class="text-base font-bold text-twitch-neonRed font-code">0</div>
             </div>
         </div>
+
+        <!-- Staff bar -->
+        <section id="staff-bar" class="staff-only ios-glass rounded-3xl p-3 mb-5 flex flex-wrap items-center gap-2" aria-label="أدوات المشرفين">
+            <span class="text-xs font-bold text-twitch-neonGreen ml-2">🛡️ <span id="staff-role-label">مشرف</span></span>
+            <button id="toggle-select-mode-btn" type="button" class="ios-button bg-white/10 hover:bg-white/20 text-white font-bold px-3.5 py-2 rounded-2xl border border-white/15 text-xs flex items-center gap-2">
+                <span data-icon="checkSquare" data-cls="w-4 h-4 text-twitch-neonGreen"></span>
+                <span id="select-mode-btn-text">تحديد وحذف جماعي</span>
+            </button>
+            <button id="inbox-btn" type="button" class="ios-button bg-white/10 hover:bg-white/20 text-white font-bold px-3.5 py-2 rounded-2xl border border-white/15 text-xs flex items-center gap-2">
+                <span>📥 الطلبات والاقتراحات</span>
+                <span id="inbox-count" hidden class="bg-twitch-neonRed text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-full font-code">0</span>
+            </button>
+            <button id="staff-btn" type="button" class="owner-only ios-button bg-white/10 hover:bg-white/20 text-white font-bold px-3.5 py-2 rounded-2xl border border-white/15 text-xs">👥 المشرفين</button>
+            <button id="import-btn" type="button" hidden class="ios-button bg-twitch-purple/30 hover:bg-twitch-purple/50 text-white font-bold px-3.5 py-2 rounded-2xl border border-twitch-purple/60 text-xs">⬆️ نقل شاراتي من هذا الجهاز</button>
+            <button id="logout-btn" type="button" class="mr-auto text-xs text-gray-400 hover:text-white px-3 py-2 rounded-2xl bg-black/30 border border-white/10">خروج</button>
+        </section>
+
+        <div id="load-banner" class="mb-5 text-center text-sm text-gray-300" hidden></div>
 
         <!-- Filters Section -->
         <section class="ios-glass rounded-3xl p-5 sm:p-6 mb-8 flex flex-col gap-5 shadow-2xl" aria-label="البحث والفلاتر">
@@ -333,6 +364,14 @@
                         <span data-icon="pen" data-cls="w-3.5 h-3.5"></span> إدارة الفئات
                     </button>
                 </div>
+            </div>
+
+            <div id="collect-filters" class="flex flex-wrap items-center gap-2 w-full">
+                <span class="text-xs text-gray-400 font-bold ml-2">حسابي:</span>
+                <button class="pill" data-collect-filter="all" type="button">الكل</button>
+                <button class="pill" data-collect-filter="yes" type="button">✅ حصّلتها</button>
+                <button class="pill" data-collect-filter="no" type="button">☆ ما حصّلتها</button>
+                <span id="collect-summary" class="text-[11px] text-gray-500"></span>
             </div>
 
             <div id="game-filters" class="flex flex-wrap items-center gap-2 w-full">
@@ -436,7 +475,8 @@
                 </div>
             </div>
 
-            <div class="px-6 py-3.5 border-t border-white/10 bg-black/40 flex justify-end">
+            <div class="px-6 py-3.5 border-t border-white/10 bg-black/40 flex items-center justify-between gap-3">
+                <button type="button" id="detail-collect-btn" class="ios-button px-4 py-2 rounded-2xl text-xs font-bold text-white bg-white/10 border border-white/15"></button>
                 <button type="button" data-close="detail" class="ios-button px-5 py-2 rounded-2xl text-xs font-bold text-white bg-twitch-purple hover:bg-twitch-purpleDark">إغلاق</button>
             </div>
         </div>
@@ -520,7 +560,7 @@
 
                 <div>
                     <label for="input-description" class="block text-xs font-bold text-gray-300 mb-1">الشرح التفصيلي وكيفية التحصيل</label>
-                    <textarea id="input-description" rows="3" placeholder="اكتب الشرح والتوجيهات الكاملة التي تظهر عند الضغط على الشارة..." class="field"></textarea>
+                    <textarea id="input-description" rows="3" maxlength="4000" placeholder="اكتب الشرح والتوجيهات الكاملة التي تظهر عند الضغط على الشارة..." class="field"></textarea>
                 </div>
 
                 <div class="pt-4 border-t border-white/10 flex items-center justify-between gap-3 flex-wrap">
@@ -574,6 +614,81 @@
                 </form>
                 <ul id="games-list" class="space-y-2"></ul>
                 <p class="text-[11px] text-gray-500">عند حذف لعبة، تُزال من الشارات المرتبطة بها وتبقى الشارات نفسها.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Login Modal -->
+    <div id="login-modal" class="modal fixed inset-0 z-[55] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md" hidden role="dialog" aria-modal="true">
+        <div class="ios-glass w-full max-w-sm rounded-3xl border border-white/20 shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between bg-black/40">
+                <h3 class="text-lg font-bold text-white">🔐 دخول المشرفين</h3>
+                <button type="button" id="login-close" aria-label="إغلاق" class="w-8 h-8 rounded-full text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 flex items-center justify-center transition-all"><span data-icon="x" data-cls="w-5 h-5"></span></button>
+            </div>
+            <form id="login-form" class="p-5 space-y-3">
+                <input type="email" id="login-email" required placeholder="الإيميل" class="field font-code" dir="ltr" autocomplete="username">
+                <input type="password" id="login-pass" required placeholder="كلمة السر" class="field font-code" dir="ltr" autocomplete="current-password">
+                <p id="login-msg" class="text-xs text-twitch-neonRed" hidden></p>
+                <button type="submit" id="login-submit" class="ios-button w-full px-4 py-2.5 rounded-2xl text-sm font-bold text-white bg-twitch-purple hover:bg-twitch-purpleDark">دخول</button>
+            </form>
+            <div id="claim-box" hidden class="px-5 pb-5 space-y-2 border-t border-white/10 pt-4">
+                <p class="text-xs text-gray-300">تم تسجيل الدخول، لكن هذا الحساب مو مشرف بعد.</p>
+                <button type="button" id="claim-btn" class="ios-button w-full px-4 py-2.5 rounded-2xl text-xs font-bold text-white bg-twitch-neonGreen/20 border border-twitch-neonGreen/50">أنا مالكة الموقع، فعّلي حسابي</button>
+                <p class="text-[11px] text-gray-500">تشتغل مرة وحدة بس لأول حساب، وبعدها تنقفل.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Suggest Modal -->
+    <div id="suggest-modal" class="modal fixed inset-0 z-[55] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md" hidden role="dialog" aria-modal="true">
+        <div class="ios-glass w-full max-w-md rounded-3xl border border-white/20 shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+            <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between bg-black/40">
+                <h3 class="text-lg font-bold text-white">💡 اقتراح أو طلب</h3>
+                <button type="button" id="suggest-close" aria-label="إغلاق" class="w-8 h-8 rounded-full text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 flex items-center justify-center transition-all"><span data-icon="x" data-cls="w-5 h-5"></span></button>
+            </div>
+            <form id="suggest-form" class="p-5 space-y-3 overflow-y-auto">
+                <select id="suggest-kind" class="field">
+                    <option value="suggestion">💡 اقتراح</option>
+                    <option value="request">🎯 طلب شارة أو بلاغ عن شارة</option>
+                </select>
+                <textarea id="suggest-message" required minlength="3" maxlength="1000" rows="4" placeholder="اكتب رسالتك هنا..." class="field"></textarea>
+                <input type="text" id="suggest-contact" maxlength="80" placeholder="اسمك في تويتش أو ديسكورد (اختياري)" class="field">
+                <button type="submit" id="suggest-submit" class="ios-button w-full px-4 py-2.5 rounded-2xl text-sm font-bold text-white bg-twitch-purple hover:bg-twitch-purpleDark">إرسال</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Inbox Modal (staff) -->
+    <div id="inbox-modal" class="modal fixed inset-0 z-[55] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md" hidden role="dialog" aria-modal="true">
+        <div class="ios-glass w-full max-w-lg rounded-3xl border border-white/20 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+            <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between bg-black/40">
+                <h3 class="text-lg font-bold text-white">📥 الطلبات والاقتراحات</h3>
+                <button type="button" id="inbox-close" aria-label="إغلاق" class="w-8 h-8 rounded-full text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 flex items-center justify-center transition-all"><span data-icon="x" data-cls="w-5 h-5"></span></button>
+            </div>
+            <div class="p-5 space-y-3 overflow-y-auto">
+                <label class="flex items-center gap-2 text-xs text-gray-300"><input type="checkbox" id="inbox-show-done" class="accent-twitch-purple"> إظهار اللي تم التعامل معها</label>
+                <ul id="inbox-list" class="space-y-2"></ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Staff Modal (owner) -->
+    <div id="staff-modal" class="modal fixed inset-0 z-[55] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md" hidden role="dialog" aria-modal="true">
+        <div class="ios-glass w-full max-w-md rounded-3xl border border-white/20 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+            <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between bg-black/40">
+                <h3 class="text-lg font-bold text-white">👥 المشرفين</h3>
+                <button type="button" id="staff-close" aria-label="إغلاق" class="w-8 h-8 rounded-full text-gray-400 hover:text-white bg-white/5 hover:bg-white/10 flex items-center justify-center transition-all"><span data-icon="x" data-cls="w-5 h-5"></span></button>
+            </div>
+            <div class="p-5 space-y-4 overflow-y-auto">
+                <form id="staff-form" class="space-y-2">
+                    <input type="email" id="staff-email" required placeholder="إيميل حساب المشرف" class="field font-code" dir="ltr">
+                    <div class="flex items-center gap-2">
+                        <input type="text" id="staff-name" maxlength="40" placeholder="الاسم (اختياري)" class="field">
+                        <button type="submit" class="ios-button px-4 py-2.5 rounded-2xl text-xs font-bold text-white bg-twitch-purple hover:bg-twitch-purpleDark flex-shrink-0">إضافة</button>
+                    </div>
+                    <p class="text-[11px] text-gray-500">أنشئي حساب المشرف أولاً من Supabase: Authentication ثم Users ثم Add user، وبعدها أضيفي إيميله هنا.</p>
+                </form>
+                <ul id="staff-list" class="space-y-2"></ul>
             </div>
         </div>
     </div>
@@ -633,57 +748,33 @@
     }
 
     /* ---------- Data ---------- */
-    const STORE_KEY = 'twitch_badges_v4_img_data';
     const VIEW_KEY = 'twitch_badges_view_mode';
-    const SAMPLE_BADGE_IMG = 'https://static-cdn.jtvnw.net/badges/v1/5527c58c-fb7d-422d-b71b-f309dcb85601/3';
+    const OLD_STORE_KEY = 'twitch_badges_v4_img_data';   // old on-device data (for import)
+    const OLD_CAT_KEY = 'twitch_badges_categories_v1';
+    const OLD_GAME_KEY = 'twitch_badges_games_v1';
+    const IMPORT_DONE_KEY = 'luna_import_done_ids';
+    const COLLECT_KEY = 'luna_collected_v1';
 
-    const CAT_KEY = 'twitch_badges_categories_v1';
+    const SUPABASE_URL = 'https://agmravrklxccvtrsacuf.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_V5antU1Kx1c1CSJFoJByUQ_ov8x6Fiv';   // public key (safe in the browser)
+    const BUCKET = 'badge-images';
+
     const CAT_COLORS = ['#a970ff', '#34d399', '#f59e0b', '#ff007f', '#3a86ff', '#00f5d4', '#ff5c5c', '#f472b6'];
-    function defaultCategories() {
-        return [
-            { id: 'clips', label: '🎬 بادجات كليبات', color: '#a970ff' },
-            { id: 'free', label: '🎁 بادجات مجانية', color: '#34d399' },
-            { id: 'sub', label: '⭐️ اشتراك / إهداء', color: '#f59e0b' },
-            { id: 'custom_streams', label: '🛠️ بادجات مخصصة', color: '#ff007f' }
-        ];
-    }
-    function loadCategories() {
-        try {
-            const raw = localStorage.getItem(CAT_KEY);
-            if (raw) {
-                const parsed = JSON.parse(raw);
-                if (Array.isArray(parsed)) return parsed;
-            }
-        } catch (e) { /* ignore */ }
-        return defaultCategories();
-    }
-    let categories = loadCategories();
-    function saveCategories() {
-        try { localStorage.setItem(CAT_KEY, JSON.stringify(categories)); return true; }
-        catch (e) { toast('تعذر حفظ الفئات: مساحة التخزين ممتلئة.', true); return false; }
-    }
+    let categories = [];
     const STATUS = {
         available: { label: 'متاح', cls: 'bg-twitch-neonGreen/10 text-twitch-neonGreen border-twitch-neonGreen/40' },
         soon: { label: 'قريباً', cls: 'bg-twitch-neonBlue/10 text-twitch-neonBlue border-twitch-neonBlue/40' },
         unavailable: { label: 'منتهي', cls: 'bg-twitch-neonRed/10 text-twitch-neonRed border-twitch-neonRed/40' }
     };
 
-    function defaultBadges() {
-        return [
-            { id: '1', title: 'Witcher Drops Badge', code: '#W3H', status: 'available', category: 'custom_streams', gameName: 'The Witcher 3', imageUrl: SAMPLE_BADGE_IMG, reqText: 'مشاهدة 45 دقيقة', description: 'شارة مخصصة رائعة تظهر بوضوح عند رفع رابط صورتها بنفس هذا الأسلوب المطور.', endsAt: null },
-            { id: '2', title: 'شمعة الهالوين', code: '#FREE1', status: 'available', category: 'free', imageUrl: '', reqText: 'مجانية للجميع', description: 'شارة هالوين مخصصة مجانية لجميع المتابعين.', endsAt: null }
-        ];
-    }
-
-    function loadBadges() {
-        try {
-            const raw = localStorage.getItem(STORE_KEY);
-            if (raw) {
-                const parsed = JSON.parse(raw);
-                if (Array.isArray(parsed)) return parsed.map(migrateBadge);
-            }
-        } catch (e) { /* ignore */ }
-        return defaultBadges();
+    // "I collected this badge" marks live on the visitor's own device
+    let collected = new Set();
+    try { collected = new Set(JSON.parse(localStorage.getItem(COLLECT_KEY) || '[]')); } catch (e) {}
+    function saveCollected() { try { localStorage.setItem(COLLECT_KEY, JSON.stringify(Array.from(collected))); } catch (e) {} }
+    function isCollected(id) { return collected.has(id); }
+    function collectBtn(b) {
+        const on = collected.has(b.id);
+        return '<button type="button" data-collect="' + esc(b.id) + '" aria-pressed="' + on + '" aria-label="' + (on ? 'إلغاء علامة حصّلتها' : 'حصّلت هذي الشارة') + '" class="collect-btn' + (on ? ' on' : '') + '">' + (on ? '✅' : '☆') + '</button>';
     }
 
     // Old data: a "soon" badge kept its launch date in endsAt. Move it to startsAt.
@@ -704,50 +795,28 @@
         return 'available';
     }
 
-    function persist() {
-        try {
-            localStorage.setItem(STORE_KEY, JSON.stringify(badges));
-            return true;
-        } catch (e) {
-            toast('تعذر الحفظ: مساحة التخزين ممتلئة. جرّب صورة أصغر أو استخدم رابط صورة.', true);
-            return false;
-        }
-    }
-
     function categoryTag(id) {
         const c = categories.find(x => x.id === id) || { label: 'بدون فئة', color: '#9ca3af' };
         return { label: c.label, style: 'color:' + c.color + ';background:' + c.color + '1a;border-color:' + c.color + '4d' };
     }
 
     /* ---------- State ---------- */
-    let badges = loadBadges();
+    let badges = [];
 
-    /* ---------- Managed games list ---------- */
-    const GAME_KEY = 'twitch_badges_games_v1';
-    function loadGames() {
-        try {
-            const raw = localStorage.getItem(GAME_KEY);
-            if (raw) { const p = JSON.parse(raw); if (Array.isArray(p)) return p; }
-        } catch (e) { /* ignore */ }
-        // first run: build the list from games already typed on badges
-        const set = new Set();
-        badges.forEach(b => { if (b.gameName && b.gameName.trim()) set.add(b.gameName.trim()); });
-        return Array.from(set);
-    }
-    let games = loadGames();
-    function saveGames() {
-        try { localStorage.setItem(GAME_KEY, JSON.stringify(games)); return true; }
-        catch (e) { toast('تعذر حفظ الألعاب: مساحة التخزين ممتلئة.', true); return false; }
-    }
+    let games = [];
     let selectedBadgeIds = new Set();
     let isSelectMode = false;
     let statusFilter = 'all';
     let categoryFilter = 'all';
     let gameFilter = 'all';
+    let collectFilter = 'all';
+    let loadState = 'loading';
     let searchQuery = '';
     let viewMode = 'grid';
     try { const v = localStorage.getItem(VIEW_KEY); if (v === 'list' || v === 'grid') viewMode = v; } catch (e) {}
     let detailId = null;
+    let session = null;
+    let staffRole = null;
     const MAX_IMAGES = 5;
     let formImages = new Array(MAX_IMAGES).fill('');
     let detailImgIdx = 0;
@@ -823,6 +892,8 @@
             if (statusFilter !== 'all' && effStatus(b) !== statusFilter) return false;
             if (categoryFilter !== 'all' && b.category !== categoryFilter) return false;
             if (gameFilter !== 'all' && (b.gameName || '') !== gameFilter) return false;
+            if (collectFilter === 'yes' && !collected.has(b.id)) return false;
+            if (collectFilter === 'no' && collected.has(b.id)) return false;
             if (q) {
                 const hay = [b.title, b.code, b.reqText, b.description, b.gameName].join(' ').toLowerCase();
                 if (!hay.includes(q)) return false;
@@ -834,6 +905,7 @@
     function updatePressedStates() {
         document.querySelectorAll('#status-filters [data-status]').forEach(p => p.setAttribute('aria-pressed', String(p.dataset.status === statusFilter)));
         document.querySelectorAll('#category-pills [data-category]').forEach(p => p.setAttribute('aria-pressed', String(p.dataset.category === categoryFilter)));
+        document.querySelectorAll('#collect-filters [data-collect-filter]').forEach(p => p.setAttribute('aria-pressed', String(p.dataset.collectFilter === collectFilter)));
         document.querySelectorAll('#game-pills [data-game]').forEach(p => p.setAttribute('aria-pressed', String(p.dataset.game === gameFilter)));
         $('view-grid-btn').setAttribute('aria-pressed', String(viewMode === 'grid'));
         $('view-list-btn').setAttribute('aria-pressed', String(viewMode === 'list'));
@@ -881,12 +953,12 @@
                 '</div>' +
                 '<div class="mb-2 flex flex-wrap gap-1.5"><span class="text-[11px] font-bold px-2 py-0.5 rounded-md border" style="' + cat.style + '">' + esc(cat.label) + '</span>' +
                     (b.gameName ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-md border border-white/15 text-gray-200 bg-white/5">🎮 ' + esc(b.gameName) + '</span>' : '') + '</div>' +
-                '<h3 class="font-bold text-white text-base mb-1 group-hover:text-twitch-purpleLight transition-colors">' + esc(b.title) + '</h3>' +
+                '<h3 class="font-bold text-white text-base mb-1 group-hover:text-twitch-purpleLight transition-colors">' + esc(b.title) + (collected.has(b.id) ? ' ✅' : '') + '</h3>' +
                 '<p class="text-xs text-gray-400 mb-2 truncate">' + esc(b.reqText || 'انقر للرؤية والتفاصيل') + '</p>' +
             '</div>' +
             '<div class="pt-3 border-t border-white/10 mt-2 flex items-center justify-between text-xs text-gray-400 gap-2">' +
                 ((b.startsAt || b.endsAt) ? timerChip(b) : '<span class="text-[11px]">انقر للتفاصيل 🔍</span>') +
-                '<button type="button" data-edit="' + esc(b.id) + '" aria-label="تعديل" class="hover:text-white p-1 rounded-lg hover:bg-white/10">' + svg('pen', 'w-4 h-4') + '</button>' +
+                '<div class="flex items-center gap-1.5">' + collectBtn(b) + '<button type="button" data-edit="' + esc(b.id) + '" aria-label="تعديل" class="staff-only hover:text-white p-1 rounded-lg hover:bg-white/10">' + svg('pen', 'w-4 h-4') + '</button></div>' +
             '</div>' +
         '</div>';
     }
@@ -900,7 +972,7 @@
                 (isSelectMode ? '<input type="checkbox" data-select-id="' + esc(b.id) + '" ' + (isSelected ? 'checked' : '') + ' aria-label="تحديد" class="w-5 h-5 accent-twitch-purple cursor-pointer">' : '') +
                 '<div class="relative w-12 h-12 bg-black/50 rounded-xl flex items-center justify-center border border-twitch-purple/30 flex-shrink-0 shadow-md">' + renderBadgeImage(badgeImages(b)[0], 'w-8 h-8') + imgCountChip(b) + '</div>' +
                 '<div class="min-w-0">' +
-                    '<h3 class="font-bold text-white text-sm truncate">' + esc(b.title) + '</h3>' +
+                    '<h3 class="font-bold text-white text-sm truncate">' + esc(b.title) + (collected.has(b.id) ? ' ✅' : '') + '</h3>' +
                     '<div class="flex items-center gap-2 flex-wrap">' +
                         '<span class="font-code text-xs text-gray-400" dir="ltr">' + esc(b.code) + '</span>' +
                         '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ' + st.cls + '">' + st.label + '</span>' +
@@ -909,7 +981,7 @@
                     '</div>' +
                 '</div>' +
             '</div>' +
-            '<button type="button" data-edit="' + esc(b.id) + '" aria-label="تعديل" class="p-1.5 hover:text-white text-gray-400 hover:bg-white/10 rounded-lg">' + svg('pen', 'w-4 h-4') + '</button>' +
+            '<div class="flex items-center gap-1.5">' + collectBtn(b) + '<button type="button" data-edit="' + esc(b.id) + '" aria-label="تعديل" class="staff-only p-1.5 hover:text-white text-gray-400 hover:bg-white/10 rounded-lg">' + svg('pen', 'w-4 h-4') + '</button></div>' +
         '</div>';
     }
 
@@ -922,6 +994,13 @@
         updatePressedStates();
         updateBulkBar();
 
+        $('collect-summary').textContent = badges.length ? ('حصّلت ' + badges.filter(b => collected.has(b.id)).length + ' من ' + badges.length + ' (تنحفظ في جهازك)') : '';
+
+        if (loadState !== 'ok') {
+            container.innerHTML = '';
+            empty.hidden = true;
+            return;
+        }
         if (list.length === 0) {
             container.innerHTML = '';
             empty.hidden = false;
@@ -1052,8 +1131,22 @@
         $('detail-req').textContent = b.reqText || '';
 
         updateDetailTimer();
+        updateDetailCollect();
         $('badge-detail-modal').hidden = false;
     }
+    function updateDetailCollect() {
+        const on = detailId && collected.has(detailId);
+        $('detail-collect-btn').textContent = on ? '✅ حصّلتها (اضغط للإلغاء)' : '☆ حصّلت هذي الشارة';
+        $('detail-collect-btn').className = 'ios-button px-4 py-2 rounded-2xl text-xs font-bold text-white border ' + (on ? 'bg-twitch-neonGreen/20 border-twitch-neonGreen/60' : 'bg-white/10 border-white/15');
+    }
+    function toggleCollected(id) {
+        if (collected.has(id)) collected.delete(id); else collected.add(id);
+        saveCollected();
+        render();
+        if (detailId) updateDetailCollect();
+    }
+    $('detail-collect-btn').addEventListener('click', () => { if (detailId) toggleCollected(detailId); });
+
     function closeDetail() {
         $('badge-detail-modal').hidden = true;
         detailId = null;
@@ -1061,6 +1154,7 @@
 
     /* ---------- Add / Edit modal ---------- */
     function openBadgeModal(b) {
+        if (!staffRole) { toast('سجّلي دخول كمشرفة أول.', true); return; }
         $('badge-form').reset();
         formImages = new Array(MAX_IMAGES).fill('');
         if (b) badgeImages(b).slice(0, MAX_IMAGES).forEach((u, i) => { formImages[i] = u; });
@@ -1178,8 +1272,9 @@
         inp.value = '';
     });
 
-    $('badge-form').addEventListener('submit', e => {
+    $('badge-form').addEventListener('submit', async e => {
         e.preventDefault();
+        if (!staffRole) { toast('سجّلي دخول كمشرفة أول.', true); return; }
         const id = $('badge-id').value;
         const images = formImages.map(u => (u || '').trim()).filter(Boolean);
         if (images.some(u => !u.startsWith('data:') && !/^https?:\/\//i.test(u))) { toast('روابط الصور يجب أن تبدأ بـ http:// أو https://', true); return; }
@@ -1196,14 +1291,12 @@
         if (okStart && okEnd && okEnd <= okStart) { toast('وقت الانتهاء لازم يكون بعد وقت البداية.', true); return; }
 
         const data = {
-            id: id || String(Date.now()),
             title: $('input-title').value.trim(),
             code: code,
             status: effStatus({ status: $('input-status').value, startsAt: okStart, endsAt: okEnd }),
             category: $('input-category').value,
             gameName: $('input-game-name').value.trim(),
             images: images,
-            imageUrl: images[0] || '',
             reqText: $('input-req-text').value.trim(),
             description: $('input-description').value.trim(),
             startsAt: okStart,
@@ -1211,14 +1304,33 @@
         };
         if (!data.title || !data.code) { toast('الاسم والرمز مطلوبان.', true); return; }
 
-        const prev = badges;
-        badges = id ? badges.map(b => b.id === id ? data : b) : [data].concat(badges);
-
-        if (!persist()) { badges = prev; return; }
-        renderGamePills();
-        render();
-        closeForm();
-        toast(id ? 'تم حفظ التعديلات' : 'تمت إضافة الشارة');
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        submitBtn.disabled = true;
+        const oldLabel = submitBtn.textContent;
+        submitBtn.textContent = 'جاري الحفظ...';
+        try {
+            data.images = await uploadImages(images);
+            const row = badgeToRow(data);
+            const res = id
+                ? await sb.from('badges').update(row).eq('id', id).select().single()
+                : await sb.from('badges').insert(row).select().single();
+            if (res.error) throw res.error;
+            const saved = rowToBadge(res.data);
+            if (id) {
+                const old = badges.find(b => b.id === id);
+                if (old) removeFromStorage(badgeImages(old).filter(u => !saved.images.includes(u)));
+            }
+            badges = id ? badges.map(b => b.id === id ? saved : b) : [saved].concat(badges);
+            renderGamePills();
+            render();
+            closeForm();
+            toast(id ? 'تم حفظ التعديلات' : 'تمت إضافة الشارة');
+        } catch (err) {
+            toast('تعذر الحفظ: ' + friendlyError(err), true);
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = oldLabel;
+        }
     });
 
     /* ---------- Confirm dialog ---------- */
@@ -1236,22 +1348,31 @@
         if (cb) cb();
     });
 
-    function deleteBadges(ids) {
-        const set = new Set(ids);
-        const prev = badges;
-        badges = badges.filter(b => !set.has(b.id));
-        if (!persist()) { badges = prev; return false; }
-        ids.forEach(i => selectedBadgeIds.delete(i));
-        renderGamePills();
-        return true;
+    async function deleteBadges(ids) {
+        try {
+            const res = await sb.from('badges').delete().in('id', ids).select('id');
+            if (res.error) throw res.error;
+            if (!res.data || res.data.length === 0) throw new Error('permission denied');
+            const gone = new Set(res.data.map(r => r.id));
+            const removedImgs = [];
+            badges.forEach(b => { if (gone.has(b.id)) removedImgs.push.apply(removedImgs, badgeImages(b)); });
+            badges = badges.filter(b => !gone.has(b.id));
+            ids.forEach(i => selectedBadgeIds.delete(i));
+            removeFromStorage(removedImgs);
+            renderGamePills();
+            return true;
+        } catch (err) {
+            toast('تعذر الحذف: ' + friendlyError(err), true);
+            return false;
+        }
     }
 
     $('delete-btn').addEventListener('click', () => {
         const id = $('badge-id').value;
         if (!id) return;
         const b = badges.find(x => x.id === id);
-        askConfirm('حذف الشارة', 'سيتم حذف "' + (b ? b.title : '') + '" نهائياً. هل أنت متأكد؟', () => {
-            if (deleteBadges([id])) { closeForm(); render(); toast('تم حذف الشارة'); }
+        askConfirm('حذف الشارة', 'سيتم حذف "' + (b ? b.title : '') + '" نهائياً من الموقع عند الكل. هل أنت متأكد؟', async () => {
+            if (await deleteBadges([id])) { closeForm(); render(); toast('تم حذف الشارة'); }
         });
     });
 
@@ -1267,6 +1388,7 @@
     }
 
     function setSelectMode(on) {
+        if (on && !staffRole) return;
         isSelectMode = on;
         if (!on) selectedBadgeIds.clear();
         render();
@@ -1285,8 +1407,8 @@
     $('delete-selected-btn').addEventListener('click', () => {
         const n = selectedBadgeIds.size;
         if (!n) return;
-        askConfirm('حذف المحددة', 'سيتم حذف ' + n + ' شارة نهائياً. هل أنت متأكد؟', () => {
-            if (deleteBadges(Array.from(selectedBadgeIds))) {
+        askConfirm('حذف المحددة', 'سيتم حذف ' + n + ' شارة نهائياً من الموقع عند الكل. هل أنت متأكد؟', async () => {
+            if (await deleteBadges(Array.from(selectedBadgeIds))) {
                 setSelectMode(false);
                 toast('تم حذف ' + n + ' شارة');
             }
@@ -1351,14 +1473,14 @@
     $('games-close').addEventListener('click', closeGames);
     $('games-modal').addEventListener('mousedown', e => { if (e.target === e.currentTarget) closeGames(); });
 
-    $('game-form').addEventListener('submit', e => {
+    $('game-form').addEventListener('submit', async e => {
         e.preventDefault();
         const name = $('game-name-new').value.trim();
         if (!name) return;
         if (games.some(g => g.toLowerCase() === name.toLowerCase())) { toast('هذه اللعبة موجودة مسبقاً.', true); return; }
-        const prev = games;
+        const res = await sb.from('games').insert({ name: name, sort_order: games.length + 1 }).select().single();
+        if (res.error) { toast('تعذر إضافة اللعبة: ' + friendlyError(res.error), true); return; }
         games = games.concat([name]);
-        if (!saveGames()) { games = prev; return; }
         $('game-name-new').value = '';
         renderGamesList();
         refreshGameUI();
@@ -1371,11 +1493,11 @@
         const name = games[Number(btn.dataset.delGame)];
         if (name === undefined) return;
         const count = badges.filter(b => b.gameName === name).length;
-        askConfirm('حذف اللعبة', 'سيتم حذف "' + name + '"' + (count ? ' وإزالتها من ' + count + ' شارة' : '') + '. هل أنت متأكد؟', () => {
-            const prevG = games, prevB = badges;
+        askConfirm('حذف اللعبة', 'سيتم حذف "' + name + '"' + (count ? ' وإزالتها من ' + count + ' شارة' : '') + '. هل أنت متأكد؟', async () => {
+            const res = await sb.from('games').delete().eq('name', name).select('name');
+            if (res.error || !res.data || !res.data.length) { toast('تعذر حذف اللعبة: ' + friendlyError(res.error || 'permission denied'), true); return; }
             games = games.filter(g => g !== name);
             badges = badges.map(b => b.gameName === name ? Object.assign({}, b, { gameName: '' }) : b);
-            if (!saveGames() || !persist()) { games = prevG; badges = prevB; return; }
             if ($('input-game-name').value === name) $('input-game-name').value = '';
             renderGamesList();
             refreshGameUI();
@@ -1414,14 +1536,15 @@
     $('cats-close').addEventListener('click', closeCats);
     $('cats-modal').addEventListener('mousedown', e => { if (e.target === e.currentTarget) closeCats(); });
 
-    $('cat-form').addEventListener('submit', e => {
+    $('cat-form').addEventListener('submit', async e => {
         e.preventDefault();
         const label = $('cat-name').value.trim();
         if (!label) return;
         if (categories.some(c => c.label.toLowerCase() === label.toLowerCase())) { toast('هذه الفئة موجودة مسبقاً.', true); return; }
-        const prev = categories;
-        categories = categories.concat([{ id: 'c' + Date.now(), label: label, color: $('cat-color').value || '#a970ff' }]);
-        if (!saveCategories()) { categories = prev; return; }
+        const row = { id: 'c' + Date.now(), label: label, color: $('cat-color').value || '#a970ff', sort_order: categories.length + 1 };
+        const res = await sb.from('categories').insert(row).select().single();
+        if (res.error) { toast('تعذر إضافة الفئة: ' + friendlyError(res.error), true); return; }
+        categories = categories.concat([{ id: row.id, label: row.label, color: row.color }]);
         $('cat-name').value = '';
         $('cat-color').value = CAT_COLORS[categories.length % CAT_COLORS.length];
         renderCatsList();
@@ -1436,10 +1559,11 @@
         const c = categories.find(x => x.id === id);
         if (!c) return;
         const count = badges.filter(b => b.category === id).length;
-        askConfirm('حذف الفئة', 'سيتم حذف الفئة "' + c.label + '"' + (count ? ' (تحتوي على ' + count + ' شارة ستبقى بدون فئة)' : '') + '. هل أنت متأكد؟', () => {
-            const prev = categories;
+        askConfirm('حذف الفئة', 'سيتم حذف الفئة "' + c.label + '"' + (count ? ' (تحتوي على ' + count + ' شارة ستبقى بدون فئة)' : '') + '. هل أنت متأكد؟', async () => {
+            const res = await sb.from('categories').delete().eq('id', id).select('id');
+            if (res.error || !res.data || !res.data.length) { toast('تعذر حذف الفئة: ' + friendlyError(res.error || 'permission denied'), true); return; }
             categories = categories.filter(x => x.id !== id);
-            if (!saveCategories()) { categories = prev; return; }
+            badges = badges.map(b => b.category === id ? Object.assign({}, b, { category: '' }) : b);
             renderCatsList();
             refreshCategoryUI();
             toast('تم حذف الفئة');
@@ -1458,6 +1582,7 @@
         statusFilter = 'all';
         categoryFilter = 'all';
         gameFilter = 'all';
+        collectFilter = 'all';
         searchQuery = '';
         $('search-input').value = '';
         render();
@@ -1469,6 +1594,8 @@
     $('add-btn').addEventListener('click', () => openBadgeModal(null));
 
     $('badges-container').addEventListener('click', e => {
+        const col = e.target.closest('[data-collect]');
+        if (col) { e.stopPropagation(); toggleCollected(col.dataset.collect); return; }
         const edit = e.target.closest('[data-edit]');
         if (edit) {
             e.stopPropagation();
@@ -1505,6 +1632,10 @@
     document.addEventListener('keydown', e => {
         if (e.key !== 'Escape') return;
         if (!$('confirm-modal').hidden) { closeConfirm(); return; }
+        if (!$('login-modal').hidden) { closeLogin(); return; }
+        if (!$('suggest-modal').hidden) { closeSuggest(); return; }
+        if (!$('inbox-modal').hidden) { closeInbox(); return; }
+        if (!$('staff-modal').hidden) { closeStaff(); return; }
         if (!$('cats-modal').hidden) { closeCats(); return; }
         if (!$('games-modal').hidden) { closeGames(); return; }
         if (!$('badge-modal').hidden) { closeForm(); return; }
@@ -1512,16 +1643,411 @@
         if (isSelectMode) setSelectMode(false);
     });
 
+    /* ================= Supabase: data, auth, extras ================= */
+    let sb = null;
+    try { sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); } catch (e) { sb = null; }
+
+    function friendlyError(err) {
+        const m = String((err && (err.message || err.error_description)) || err || '');
+        if (/row-level security|permission denied|not allowed/i.test(m)) return 'ما عندك صلاحية. سجّلي دخول كمشرفة.';
+        if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'تعذر الاتصال بالإنترنت.';
+        if (/too_many_requests/.test(m)) return 'الرسائل كثيرة الحين، جرّبي بعد شوي.';
+        return m || 'صار خطأ غير متوقع.';
+    }
+
+    function rowToBadge(r) {
+        const imgs = Array.isArray(r.images) ? r.images : [];
+        return {
+            id: r.id, title: r.title, code: r.code, status: r.status,
+            category: r.category_id || '', gameName: r.game_name || '',
+            images: imgs, imageUrl: imgs[0] || '',
+            reqText: r.req_text || '', description: r.description || '',
+            startsAt: r.starts_at ? Date.parse(r.starts_at) : null,
+            endsAt: r.ends_at ? Date.parse(r.ends_at) : null
+        };
+    }
+    function badgeToRow(b) {
+        return {
+            title: b.title, code: b.code, status: b.status,
+            category_id: b.category || null, game_name: b.gameName || null,
+            images: b.images || [],
+            req_text: b.reqText || null, description: b.description || null,
+            starts_at: b.startsAt ? new Date(b.startsAt).toISOString() : null,
+            ends_at: b.endsAt ? new Date(b.endsAt).toISOString() : null
+        };
+    }
+
+    /* ---------- Images in Supabase Storage ---------- */
+    function newFileName() {
+        const rnd = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now() + '-' + Math.random().toString(36).slice(2));
+        return rnd + '.png';
+    }
+    async function uploadDataUrl(dataUrl) {
+        const blob = await (await fetch(dataUrl)).blob();
+        const path = newFileName();
+        const up = await sb.storage.from(BUCKET).upload(path, blob, { contentType: blob.type || 'image/png', cacheControl: '31536000' });
+        if (up.error) throw up.error;
+        return sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+    }
+    async function uploadImages(list) {
+        const out = [];
+        for (const u of list) out.push(u.startsWith('data:') ? await uploadDataUrl(u) : u);
+        return out;
+    }
+    function storagePath(url) {
+        const marker = '/storage/v1/object/public/' + BUCKET + '/';
+        const i = String(url).indexOf(marker);
+        return i === -1 ? null : decodeURIComponent(String(url).slice(i + marker.length).split('?')[0]);
+    }
+    function removeFromStorage(urls) {
+        try {
+            const paths = (urls || []).map(storagePath).filter(Boolean);
+            if (paths.length) sb.storage.from(BUCKET).remove(paths);   // best effort
+        } catch (e) { /* ignore */ }
+    }
+
+    /* ---------- Load data ---------- */
+    async function loadAll() {
+        const [b, c, g] = await Promise.all([
+            sb.from('badges').select('*').order('created_at', { ascending: false }),
+            sb.from('categories').select('*').order('sort_order').order('created_at'),
+            sb.from('games').select('*').order('sort_order').order('name')
+        ]);
+        if (b.error) throw b.error;
+        if (c.error) throw c.error;
+        if (g.error) throw g.error;
+        badges = b.data.map(rowToBadge);
+        categories = c.data.map(r => ({ id: r.id, label: r.label, color: r.color }));
+        games = g.data.map(r => r.name);
+    }
+    function updateBanner() {
+        const el = $('load-banner');
+        if (loadState === 'ok') { el.hidden = true; el.innerHTML = ''; return; }
+        el.hidden = false;
+        el.innerHTML = loadState === 'loading'
+            ? '<span class="animate-pulse">⏳ جاري تحميل الشارات...</span>'
+            : '<div class="ios-glass rounded-2xl p-4 inline-flex items-center gap-3"><span>تعذر تحميل الشارات. تأكد من الإنترنت.</span><button type="button" id="retry-load" class="pill">إعادة المحاولة</button></div>';
+    }
+    async function reloadAll(silent) {
+        if (!sb) { loadState = 'error'; updateBanner(); render(); return; }
+        if (!silent) { loadState = 'loading'; updateBanner(); render(); }
+        try {
+            await loadAll();
+            loadState = 'ok';
+        } catch (err) {
+            if (!silent || loadState !== 'ok') loadState = 'error';
+        }
+        renderCategoryPills();
+        renderGamePills();
+        render();
+        updateBanner();
+    }
+    $('load-banner').addEventListener('click', e => { if (e.target.closest('#retry-load')) reloadAll(false); });
+
+    let lastSoftReload = Date.now();
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && Date.now() - lastSoftReload > 30000 && $('badge-modal').hidden) {
+            lastSoftReload = Date.now();
+            reloadAll(true);
+        }
+    });
+
+    /* ---------- Auth ---------- */
+    async function refreshAuth() {
+        const res = await sb.auth.getSession();
+        session = res.data ? res.data.session : null;
+        staffRole = null;
+        if (session) {
+            const r = await sb.from('staff').select('role').eq('user_id', session.user.id).maybeSingle();
+            if (!r.error && r.data) staffRole = r.data.role;
+        }
+        document.body.classList.toggle('is-staff', !!staffRole);
+        document.body.classList.toggle('is-owner', staffRole === 'owner');
+        $('staff-role-label').textContent = staffRole === 'owner' ? 'المالكة' : 'مشرف';
+        if (!staffRole && isSelectMode) setSelectMode(false);
+        updateImportBtn();
+        refreshInbox();
+        render();
+    }
+
+    function openLogin() {
+        $('login-msg').hidden = true;
+        $('claim-box').hidden = true;
+        $('login-form').hidden = false;
+        $('login-modal').hidden = false;
+        setTimeout(() => $('login-email').focus(), 50);
+    }
+    function closeLogin() { $('login-modal').hidden = true; }
+    $('login-btn').addEventListener('click', openLogin);
+    $('login-close').addEventListener('click', closeLogin);
+    $('login-modal').addEventListener('mousedown', e => { if (e.target === e.currentTarget) closeLogin(); });
+
+    $('login-form').addEventListener('submit', async e => {
+        e.preventDefault();
+        const btn = $('login-submit');
+        btn.disabled = true;
+        $('login-msg').hidden = true;
+        try {
+            const res = await sb.auth.signInWithPassword({ email: $('login-email').value.trim(), password: $('login-pass').value });
+            if (res.error) throw res.error;
+            await refreshAuth();
+            if (staffRole) { closeLogin(); toast('أهلاً بك 👋'); $('login-pass').value = ''; }
+            else { $('login-form').hidden = true; $('claim-box').hidden = false; }
+        } catch (err) {
+            $('login-msg').textContent = /Invalid login/i.test(String(err && err.message)) ? 'الإيميل أو كلمة السر غلط.' : friendlyError(err);
+            $('login-msg').hidden = false;
+        } finally {
+            btn.disabled = false;
+        }
+    });
+
+    $('claim-btn').addEventListener('click', async () => {
+        const res = await sb.rpc('claim_owner');
+        if (res.error) {
+            await sb.auth.signOut();
+            await refreshAuth();
+            closeLogin();
+            toast('هذا الحساب مو مشرف. اطلبي من المالكة تضيفه.', true);
+            return;
+        }
+        await refreshAuth();
+        closeLogin();
+        toast('تم تفعيلك كمالكة للموقع ✅');
+    });
+
+    $('logout-btn').addEventListener('click', async () => {
+        await sb.auth.signOut();
+        await refreshAuth();
+        toast('تم تسجيل الخروج');
+    });
+
+    /* ---------- Suggestions / requests (everyone can send) ---------- */
+    function openSuggest() { $('suggest-modal').hidden = false; setTimeout(() => $('suggest-message').focus(), 50); }
+    function closeSuggest() { $('suggest-modal').hidden = true; }
+    $('suggest-btn').addEventListener('click', openSuggest);
+    $('suggest-close').addEventListener('click', closeSuggest);
+    $('suggest-modal').addEventListener('mousedown', e => { if (e.target === e.currentTarget) closeSuggest(); });
+
+    $('suggest-form').addEventListener('submit', async e => {
+        e.preventDefault();
+        const message = $('suggest-message').value.trim();
+        if (message.length < 3) { toast('اكتب رسالة أطول شوي.', true); return; }
+        const btn = $('suggest-submit');
+        btn.disabled = true;
+        const res = await sb.from('suggestions').insert({
+            kind: $('suggest-kind').value,
+            message: message,
+            contact: $('suggest-contact').value.trim() || null
+        });
+        btn.disabled = false;
+        if (res.error) { toast('تعذر الإرسال: ' + friendlyError(res.error), true); return; }
+        $('suggest-message').value = '';
+        closeSuggest();
+        toast('وصلت رسالتك، شكراً 💜');
+    });
+
+    /* ---------- Inbox (staff) ---------- */
+    let suggestions = [];
+    function updateInboxCount() {
+        const n = suggestions.filter(x => !x.is_done).length;
+        $('inbox-count').textContent = n;
+        $('inbox-count').hidden = n === 0;
+    }
+    async function refreshInbox() {
+        if (!staffRole) { suggestions = []; updateInboxCount(); return; }
+        const r = await sb.from('suggestions').select('*').order('created_at', { ascending: false });
+        if (!r.error && r.data) suggestions = r.data;
+        updateInboxCount();
+        if (!$('inbox-modal').hidden) renderInbox();
+    }
+    function renderInbox() {
+        const showDone = $('inbox-show-done').checked;
+        const list = suggestions.filter(x => showDone || !x.is_done);
+        $('inbox-list').innerHTML = list.length ? list.map(x =>
+            '<li class="bg-black/30 border border-white/10 rounded-2xl p-3 space-y-2' + (x.is_done ? ' opacity-60' : '') + '">' +
+                '<div class="flex items-center justify-between gap-2">' +
+                    '<span class="text-[11px] font-bold px-2 py-0.5 rounded-md border ' + (x.kind === 'request' ? 'text-twitch-neonYellow border-twitch-neonYellow/40' : 'text-twitch-purpleLight border-twitch-purple/40') + '">' + (x.kind === 'request' ? '🎯 طلب' : '💡 اقتراح') + '</span>' +
+                    '<span class="text-[10px] text-gray-500 font-code" dir="ltr">' + esc(new Date(x.created_at).toLocaleString('en-GB')) + '</span>' +
+                '</div>' +
+                '<p class="text-sm text-white whitespace-pre-line break-words">' + esc(x.message) + '</p>' +
+                (x.contact ? '<p class="text-[11px] text-twitch-purpleLight break-words">📨 ' + esc(x.contact) + '</p>' : '') +
+                '<div class="flex items-center gap-2 justify-end">' +
+                    '<button type="button" data-sug-done="' + esc(x.id) + '" class="text-[11px] px-3 py-1 rounded-xl bg-white/10 hover:bg-white/20 text-white">' + (x.is_done ? 'رجّعها' : '✓ تم') + '</button>' +
+                    '<button type="button" data-sug-del="' + esc(x.id) + '" class="p-1.5 rounded-lg text-twitch-neonRed hover:bg-twitch-neonRed/15" aria-label="حذف">' + svg('trash', 'w-4 h-4') + '</button>' +
+                '</div>' +
+            '</li>').join('') : '<li class="text-xs text-gray-400 text-center py-6">ما فيه رسائل.</li>';
+    }
+    function closeInbox() { $('inbox-modal').hidden = true; }
+    $('inbox-btn').addEventListener('click', async () => { await refreshInbox(); renderInbox(); $('inbox-modal').hidden = false; });
+    $('inbox-close').addEventListener('click', closeInbox);
+    $('inbox-modal').addEventListener('mousedown', e => { if (e.target === e.currentTarget) closeInbox(); });
+    $('inbox-show-done').addEventListener('change', renderInbox);
+    $('inbox-list').addEventListener('click', e => {
+        const done = e.target.closest('[data-sug-done]');
+        const del = e.target.closest('[data-sug-del]');
+        if (done) {
+            const x = suggestions.find(v => v.id === done.dataset.sugDone);
+            if (!x) return;
+            sb.from('suggestions').update({ is_done: !x.is_done }).eq('id', x.id).select().single().then(res => {
+                if (res.error) { toast('تعذر التحديث: ' + friendlyError(res.error), true); return; }
+                x.is_done = res.data.is_done;
+                updateInboxCount();
+                renderInbox();
+            });
+        } else if (del) {
+            askConfirm('حذف الرسالة', 'سيتم حذف هذي الرسالة نهائياً. هل أنت متأكد؟', async () => {
+                const res = await sb.from('suggestions').delete().eq('id', del.dataset.sugDel).select('id');
+                if (res.error || !res.data || !res.data.length) { toast('تعذر الحذف: ' + friendlyError(res.error || 'permission denied'), true); return; }
+                suggestions = suggestions.filter(v => v.id !== del.dataset.sugDel);
+                updateInboxCount();
+                renderInbox();
+            });
+        }
+    });
+
+    /* ---------- Staff management (owner) ---------- */
+    async function renderStaff() {
+        const r = await sb.rpc('staff_list');
+        if (r.error) { $('staff-list').innerHTML = '<li class="text-xs text-twitch-neonRed">' + esc(friendlyError(r.error)) + '</li>'; return; }
+        $('staff-list').innerHTML = (r.data || []).map(x =>
+            '<li class="flex items-center justify-between gap-3 bg-black/30 border border-white/10 rounded-2xl px-3 py-2.5">' +
+                '<div class="min-w-0"><div class="text-sm font-bold text-white truncate">' + esc(x.display_name || x.email) + '</div>' +
+                '<div class="text-[11px] text-gray-400 font-code truncate" dir="ltr">' + esc(x.email) + '</div></div>' +
+                (x.role === 'owner'
+                    ? '<span class="text-[11px] font-bold text-twitch-neonGreen">المالكة</span>'
+                    : '<button type="button" data-staff-del="' + esc(x.user_id) + '" aria-label="إزالة" class="p-1.5 rounded-lg text-twitch-neonRed hover:bg-twitch-neonRed/15">' + svg('trash', 'w-4 h-4') + '</button>') +
+            '</li>').join('');
+    }
+    function closeStaff() { $('staff-modal').hidden = true; }
+    $('staff-btn').addEventListener('click', async () => { $('staff-modal').hidden = false; await renderStaff(); });
+    $('staff-close').addEventListener('click', closeStaff);
+    $('staff-modal').addEventListener('mousedown', e => { if (e.target === e.currentTarget) closeStaff(); });
+    $('staff-form').addEventListener('submit', async e => {
+        e.preventDefault();
+        const res = await sb.rpc('staff_add', { p_email: $('staff-email').value.trim(), p_name: $('staff-name').value.trim() || null });
+        if (res.error) { toast(friendlyError(res.error), true); return; }
+        $('staff-email').value = ''; $('staff-name').value = '';
+        toast('تمت إضافة المشرف');
+        renderStaff();
+    });
+    $('staff-list').addEventListener('click', e => {
+        const btn = e.target.closest('[data-staff-del]');
+        if (!btn) return;
+        askConfirm('إزالة مشرف', 'سيفقد هذا المشرف صلاحية التعديل (حسابه يبقى، بس ما يقدر يعدّل). هل أنت متأكد؟', async () => {
+            const res = await sb.rpc('staff_remove', { p_user: btn.dataset.staffDel });
+            if (res.error) { toast(friendlyError(res.error), true); return; }
+            toast('تمت إزالة المشرف');
+            renderStaff();
+        });
+    });
+
+    /* ---------- Import old on-device badges into Supabase ---------- */
+    function readOldLocal() {
+        try {
+            const raw = localStorage.getItem(OLD_STORE_KEY);
+            const arr = raw ? JSON.parse(raw) : [];
+            return Array.isArray(arr) ? arr.map(migrateBadge) : [];
+        } catch (e) { return []; }
+    }
+    function readImportDone() {
+        try { return new Set(JSON.parse(localStorage.getItem(IMPORT_DONE_KEY) || '[]').map(String)); } catch (e) { return new Set(); }
+    }
+    function pendingImport() {
+        const done = readImportDone();
+        return readOldLocal().filter(b => b && b.title && !done.has(String(b.id)));
+    }
+    function updateImportBtn() {
+        const n = staffRole ? pendingImport().length : 0;
+        $('import-btn').hidden = n === 0;
+        $('import-btn').textContent = '⬆️ نقل شاراتي من هذا الجهاز (' + n + ')';
+    }
+    let importing = false;
+    $('import-btn').addEventListener('click', () => {
+        if (importing) return;
+        const list = pendingImport();
+        if (!list.length) return;
+        askConfirm('نقل الشارات', 'سيتم نقل ' + list.length + ' شارة من هذا الجهاز إلى الموقع الأونلاين (مرة وحدة). الشارات الأصلية تبقى في جهازك كنسخة احتياطية. تبي تكمل؟', async () => {
+            importing = true;
+            $('import-btn').disabled = true;
+            try { await runImport(list); } finally { importing = false; $('import-btn').disabled = false; }
+        });
+    });
+    async function runImport(list) {
+        const done = readImportDone();
+        let ok = 0, failed = 0;
+        try {
+            // 1) categories + games first
+            let oldCats = [];
+            try { oldCats = JSON.parse(localStorage.getItem(OLD_CAT_KEY) || '[]'); } catch (e) {}
+            const catRows = (Array.isArray(oldCats) ? oldCats : []).filter(c => c && c.id && c.label)
+                .map((c, i) => ({ id: String(c.id), label: String(c.label).slice(0, 60), color: /^#[0-9a-fA-F]{6}$/.test(c.color || '') ? c.color : '#a970ff', sort_order: 100 + i }));
+            if (catRows.length) { const r = await sb.from('categories').upsert(catRows, { onConflict: 'id', ignoreDuplicates: true }); if (r.error) throw r.error; }
+
+            const gameSet = new Set();
+            try { (JSON.parse(localStorage.getItem(OLD_GAME_KEY) || '[]') || []).forEach(g => g && gameSet.add(String(g).trim().slice(0, 60))); } catch (e) {}
+            list.forEach(b => { if (b.gameName && b.gameName.trim()) gameSet.add(b.gameName.trim().slice(0, 60)); });
+            const gameRows = Array.from(gameSet).filter(Boolean).map((n, i) => ({ name: n, sort_order: 100 + i }));
+            if (gameRows.length) { const r = await sb.from('games').upsert(gameRows, { onConflict: 'name', ignoreDuplicates: true }); if (r.error) throw r.error; }
+
+            const known = await sb.from('categories').select('id');
+            const catIds = new Set((known.data || []).map(r => r.id));
+
+            // 2) badges one by one (so a failure never duplicates what already went through)
+            for (let i = list.length - 1; i >= 0; i--) {   // oldest first, so the newest stays on top
+                const b = list[i];
+                $('import-btn').textContent = '⏳ ينقل ' + (list.length - i) + ' / ' + list.length;
+                try {
+                    const imgs = (badgeImages(b) || []).slice(0, MAX_IMAGES);
+                    const finalImgs = await uploadImages(imgs);
+                    const row = badgeToRow({
+                        title: String(b.title).slice(0, 80),
+                        code: String(b.code || '#').slice(0, 20),
+                        status: ['available', 'soon', 'unavailable'].includes(b.status) ? b.status : 'available',
+                        category: catIds.has(b.category) ? b.category : '',
+                        gameName: (b.gameName || '').trim().slice(0, 60),
+                        images: finalImgs,
+                        reqText: String(b.reqText || '').slice(0, 120),
+                        description: String(b.description || '').slice(0, 4000),
+                        startsAt: b.startsAt || null,
+                        endsAt: b.endsAt || null
+                    });
+                    if (row.starts_at && row.ends_at && Date.parse(row.ends_at) <= Date.parse(row.starts_at)) row.ends_at = null;
+                    const r = await sb.from('badges').insert(row).select('id').single();
+                    if (r.error) throw r.error;
+                    done.add(String(b.id));
+                    try { localStorage.setItem(IMPORT_DONE_KEY, JSON.stringify(Array.from(done))); } catch (e) {}
+                    ok++;
+                } catch (err) { failed++; }
+            }
+        } catch (err) {
+            toast('توقف النقل: ' + friendlyError(err), true);
+        }
+        await reloadAll(true);
+        updateImportBtn();
+        toast(failed ? ('تم نقل ' + ok + ' شارة، وفشلت ' + failed + '. اضغطي الزر مرة ثانية لإعادة المحاولة للباقي.') : ('تم نقل ' + ok + ' شارة بنجاح ✅'), !!failed);
+    }
+
+    /* ---------- Collect filter ---------- */
+    $('collect-filters').addEventListener('click', e => {
+        const btn = e.target.closest('[data-collect-filter]');
+        if (!btn) return;
+        collectFilter = btn.dataset.collectFilter;
+        render();
+    });
+
     /* ---------- Init ---------- */
     hydrateIcons();
     renderCategoryPills();
     renderGamePills();
     render();
+    updateBanner();
+    (async function boot() {
+        if (!sb) { loadState = 'error'; updateBanner(); render(); return; }
+        sb.auth.onAuthStateChange(() => { setTimeout(() => { refreshAuth().catch(() => {}); }, 0); });
+        try { await refreshAuth(); } catch (e) { /* visitors can still browse */ }
+        await reloadAll(false);
+    })();
 })();
-</script>
-    <script>
-  const BIN_ID = "6ad6ccadac6210605a40ec64";
-  const MASTER_KEY = "$2a$10$LS1Pl5grmViym3L4zIWtz.irNPh9JcsqbAqsAP8DBEp0ixOl3Q6K";
 </script>
 </body>
 </html>

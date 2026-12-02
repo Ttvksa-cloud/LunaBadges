@@ -126,6 +126,9 @@
 
 
     /* ---- status colors (cards + detail modal) ---- */
+    .stat-btn { cursor: pointer; transition: box-shadow .15s, transform .1s; -webkit-tap-highlight-color: transparent; }
+    .stat-btn:active { transform: scale(.97); }
+    .stat-btn[aria-pressed="true"] { box-shadow: 0 0 0 2px rgba(var(--st), .95), 0 0 18px rgba(var(--st), .45); }
     .status-available, [data-status="available"] { --st: 0, 245, 212; --stt: #04120f; }
     .status-soon, [data-status="soon"] { --st: 58, 134, 255; --stt: #ffffff; }
     .status-unavailable, [data-status="unavailable"] { --st: 255, 0, 85; --stt: #ffffff; }
@@ -247,17 +250,17 @@
 
             <!-- Stats Desktop -->
             <div class="hidden lg:flex items-center gap-3 bg-black/30 p-1.5 rounded-2xl border border-white/10 backdrop-blur-md">
-                <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-twitch-neonGreen/10 border border-twitch-neonGreen/30">
+                <div role="button" tabindex="0" data-stat-filter="available" data-status="available" class="stat-btn flex items-center gap-2 px-3 py-1.5 rounded-xl bg-twitch-neonGreen/10 border border-twitch-neonGreen/30">
                     <span class="w-2.5 h-2.5 rounded-full bg-twitch-neonGreen animate-pulse"></span>
                     <span class="text-xs text-gray-300">متاح:</span>
                     <span id="stat-available" class="text-sm font-bold text-twitch-neonGreen font-code">0</span>
                 </div>
-                <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-twitch-neonBlue/10 border border-twitch-neonBlue/30">
+                <div role="button" tabindex="0" data-stat-filter="soon" data-status="soon" class="stat-btn flex items-center gap-2 px-3 py-1.5 rounded-xl bg-twitch-neonBlue/10 border border-twitch-neonBlue/30">
                     <span class="w-2.5 h-2.5 rounded-full bg-twitch-neonBlue"></span>
                     <span class="text-xs text-gray-300">قريباً:</span>
                     <span id="stat-soon" class="text-sm font-bold text-twitch-neonBlue font-code">0</span>
                 </div>
-                <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-twitch-neonRed/10 border border-twitch-neonRed/30">
+                <div role="button" tabindex="0" data-stat-filter="unavailable" data-status="unavailable" class="stat-btn flex items-center gap-2 px-3 py-1.5 rounded-xl bg-twitch-neonRed/10 border border-twitch-neonRed/30">
                     <span class="w-2.5 h-2.5 rounded-full bg-twitch-neonRed"></span>
                     <span class="text-xs text-gray-300">منتهي:</span>
                     <span id="stat-unavailable" class="text-sm font-bold text-twitch-neonRed font-code">0</span>
@@ -297,15 +300,15 @@
 
         <!-- Stats (mobile / tablet) -->
         <div class="lg:hidden grid grid-cols-3 gap-2 mb-5 text-center text-xs">
-            <div class="rounded-2xl bg-twitch-neonGreen/10 border border-twitch-neonGreen/30 py-2">
+            <div role="button" tabindex="0" data-stat-filter="available" data-status="available" class="stat-btn rounded-2xl bg-twitch-neonGreen/10 border border-twitch-neonGreen/30 py-2">
                 <div class="text-gray-300">متاح</div>
                 <div id="stat-available-m" class="text-base font-bold text-twitch-neonGreen font-code">0</div>
             </div>
-            <div class="rounded-2xl bg-twitch-neonBlue/10 border border-twitch-neonBlue/30 py-2">
+            <div role="button" tabindex="0" data-stat-filter="soon" data-status="soon" class="stat-btn rounded-2xl bg-twitch-neonBlue/10 border border-twitch-neonBlue/30 py-2">
                 <div class="text-gray-300">قريباً</div>
                 <div id="stat-soon-m" class="text-base font-bold text-twitch-neonBlue font-code">0</div>
             </div>
-            <div class="rounded-2xl bg-twitch-neonRed/10 border border-twitch-neonRed/30 py-2">
+            <div role="button" tabindex="0" data-stat-filter="unavailable" data-status="unavailable" class="stat-btn rounded-2xl bg-twitch-neonRed/10 border border-twitch-neonRed/30 py-2">
                 <div class="text-gray-300">منتهي</div>
                 <div id="stat-unavailable-m" class="text-base font-bold text-twitch-neonRed font-code">0</div>
             </div>
@@ -907,6 +910,7 @@
 
     function updatePressedStates() {
         document.querySelectorAll('#status-filters [data-status]').forEach(p => p.setAttribute('aria-pressed', String(p.dataset.status === statusFilter)));
+        document.querySelectorAll('[data-stat-filter]').forEach(p => p.setAttribute('aria-pressed', String(p.dataset.statFilter === statusFilter)));
         document.querySelectorAll('#category-pills [data-category]').forEach(p => p.setAttribute('aria-pressed', String(p.dataset.category === categoryFilter)));
         document.querySelectorAll('#collect-filters [data-collect-filter]').forEach(p => p.setAttribute('aria-pressed', String(p.dataset.collectFilter === collectFilter)));
         document.querySelectorAll('#game-pills [data-game]').forEach(p => p.setAttribute('aria-pressed', String(p.dataset.game === gameFilter)));
@@ -1428,6 +1432,16 @@
     $('search-input').addEventListener('input', e => {
         clearTimeout(searchDebounce);
         searchDebounce = setTimeout(() => { searchQuery = e.target.value; render(); }, 120);
+    });
+
+    function toggleStatFilter(el) {
+        const k = el.dataset.statFilter;
+        statusFilter = (statusFilter === k) ? 'all' : k;
+        render();
+    }
+    document.querySelectorAll('[data-stat-filter]').forEach(el => {
+        el.addEventListener('click', () => toggleStatFilter(el));
+        el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleStatFilter(el); } });
     });
 
     $('status-filters').addEventListener('click', e => {

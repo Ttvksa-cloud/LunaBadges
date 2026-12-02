@@ -267,6 +267,8 @@
             <!-- Header Action Buttons -->
             <div class="flex items-center gap-2.5">
 
+                <button id="search-toggle" type="button" aria-label="بحث" class="ios-button bg-white/10 hover:bg-white/20 text-white font-bold px-3.5 py-2.5 rounded-2xl border border-white/15 text-xs flex items-center gap-2"><span>🔍</span><span class="hidden sm:inline">بحث</span></button>
+
                 <button id="suggest-btn" type="button" class="ios-button bg-white/10 hover:bg-white/20 text-white font-bold px-3.5 py-2.5 rounded-2xl border border-white/15 text-xs flex items-center gap-2 backdrop-blur-md">
                     <span>💡</span><span class="hidden sm:inline">اقتراح / طلب</span>
                 </button>
@@ -279,6 +281,13 @@
                     <span data-icon="plus" data-cls="w-4 h-4"></span>
                     <span class="hidden sm:inline">إضافة شارة</span>
                 </button>
+            </div>
+        </div>
+            <div id="search-row" class="max-w-7xl mx-auto px-4 sm:px-6 pb-3" hidden>
+            <div class="relative">
+                <span class="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400" data-icon="search" data-cls="w-4 h-4"></span>
+                <input type="text" id="search-input" placeholder="بحث باسم الشارة، الرمز (#Code) أو الوصف..."
+                       class="w-full bg-black/40 border border-white/10 text-white pr-11 pl-4 py-3 rounded-2xl transition-all text-sm placeholder-gray-500 focus:border-twitch-purple focus:outline-none">
             </div>
         </div>
     </header>
@@ -321,15 +330,9 @@
         <div id="load-banner" class="mb-5 text-center text-sm text-gray-300" hidden></div>
 
         <!-- Filters Section -->
-        <section class="ios-glass rounded-3xl p-5 sm:p-6 mb-8 flex flex-col gap-5 shadow-2xl" aria-label="البحث والفلاتر">
+        <section class="staff-only ios-glass rounded-3xl p-5 sm:p-6 mb-8 flex flex-col gap-5 shadow-2xl" aria-label="البحث والفلاتر">
             <div class="flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-between">
-                <div class="relative flex-grow md:max-w-md">
-                    <span class="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400" data-icon="search" data-cls="w-4 h-4"></span>
-                    <input type="text" id="search-input" placeholder="بحث باسم الشارة، الرمز (#Code) أو الوصف..."
-                           class="w-full bg-black/40 border border-white/10 text-white pr-11 pl-4 py-3 rounded-2xl transition-all text-sm placeholder-gray-500 focus:border-twitch-purple focus:outline-none">
-                </div>
-
-                <div class="flex items-center gap-3 justify-between md:justify-end">
+                                <div class="flex items-center gap-3 justify-between md:justify-end">
                     <div class="bg-black/40 p-1 rounded-2xl border border-white/10 flex items-center">
                         <button id="view-grid-btn" type="button" class="view-btn px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5">
                             <span data-icon="grid" data-cls="w-4 h-4"></span>
@@ -1416,6 +1419,11 @@
     });
 
     /* ---------- Filters / search / view ---------- */
+    $('search-toggle').addEventListener('click', () => {
+        const row = $('search-row');
+        row.hidden = !row.hidden;
+        if (!row.hidden) $('search-input').focus();
+    });
     let searchDebounce = null;
     $('search-input').addEventListener('input', e => {
         clearTimeout(searchDebounce);

@@ -122,6 +122,7 @@
 
     .pill[data-status="available"][aria-pressed="true"] { background: #00f5d4; border-color: #00f5d4; color: #04120f; box-shadow: 0 0 20px rgba(0, 245, 212, 0.45); }
     .pill[data-status="soon"][aria-pressed="true"] { background: #3a86ff; border-color: #3a86ff; color: #fff; box-shadow: 0 0 20px rgba(58, 134, 255, 0.5); }
+    .pill[data-status="update"][aria-pressed="true"] { background: #ffbe0b; border-color: #ffbe0b; color: #1a1200; box-shadow: 0 0 20px rgba(255, 190, 11, 0.5); }
     .pill[data-status="unavailable"][aria-pressed="true"] { background: #ff0055; border-color: #ff0055; color: #fff; box-shadow: 0 0 20px rgba(255, 0, 85, 0.5); }
 
 
@@ -131,23 +132,24 @@
     .stat-btn[aria-pressed="true"] { box-shadow: 0 0 0 2px rgba(var(--st), .95), 0 0 18px rgba(var(--st), .45); }
     .status-available, [data-status="available"] { --st: 0, 245, 212; --stt: #04120f; }
     .status-soon, [data-status="soon"] { --st: 58, 134, 255; --stt: #ffffff; }
+    .status-update, [data-status="update"] { --st: 255, 190, 11; --stt: #1a1200; }
     .status-unavailable, [data-status="unavailable"] { --st: 255, 0, 85; --stt: #ffffff; }
 
-    .badge-card.status-available, .badge-card.status-soon, .badge-card.status-unavailable {
+    .badge-card.status-available, .badge-card.status-soon, .badge-card.status-unavailable, .badge-card.status-update {
         border-color: rgba(var(--st), 0.55);
         background: linear-gradient(160deg, rgba(var(--st), 0.18), rgba(22, 18, 36, 0.55) 65%);
         box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.5), 0 0 22px rgba(var(--st), 0.2);
     }
-    .badge-card.status-available:hover, .badge-card.status-soon:hover, .badge-card.status-unavailable:hover {
+    .badge-card.status-available:hover, .badge-card.status-soon:hover, .badge-card.status-unavailable:hover, .badge-card.status-update:hover {
         border-color: rgb(var(--st));
         background: linear-gradient(160deg, rgba(var(--st), 0.3), rgba(22, 18, 36, 0.6) 70%);
         box-shadow: 0 15px 35px -5px rgba(var(--st), 0.45), inset 0 1px 1px 0 rgba(255, 255, 255, 0.2);
     }
-    .badge-card.status-available .shadow-badge-glow, .badge-card.status-soon .shadow-badge-glow, .badge-card.status-unavailable .shadow-badge-glow {
+    .badge-card.status-available .shadow-badge-glow, .badge-card.status-soon .shadow-badge-glow, .badge-card.status-unavailable .shadow-badge-glow, .badge-card.status-update .shadow-badge-glow {
         border-color: rgba(var(--st), 0.5);
         box-shadow: 0 0 25px rgba(var(--st), 0.45);
     }
-    .badge-card.status-available:hover h3, .badge-card.status-soon:hover h3, .badge-card.status-unavailable:hover h3 { color: rgb(var(--st)) !important; }
+    .badge-card.status-available:hover h3, .badge-card.status-soon:hover h3, .badge-card.status-unavailable:hover h3, .badge-card.status-update:hover h3 { color: rgb(var(--st)) !important; }
 
     #badge-detail-modal[data-status] { background: radial-gradient(circle at 50% 40%, rgba(var(--st), 0.28), rgba(0, 0, 0, 0.88) 70%); }
     #badge-detail-modal[data-status] > div {
@@ -260,6 +262,11 @@
                     <span class="text-xs text-gray-300">قريباً:</span>
                     <span id="stat-soon" class="text-sm font-bold text-twitch-neonBlue font-code">0</span>
                 </div>
+                <div role="button" tabindex="0" data-stat-filter="update" data-status="update" class="stat-btn flex items-center gap-2 px-3 py-1.5 rounded-xl bg-twitch-neonYellow/10 border border-twitch-neonYellow/30">
+                    <span class="w-2.5 h-2.5 rounded-full bg-twitch-neonYellow"></span>
+                    <span class="text-xs text-gray-300">تحديث:</span>
+                    <span id="stat-update" class="text-sm font-bold text-twitch-neonYellow font-code">0</span>
+                </div>
                 <div role="button" tabindex="0" data-stat-filter="unavailable" data-status="unavailable" class="stat-btn flex items-center gap-2 px-3 py-1.5 rounded-xl bg-twitch-neonRed/10 border border-twitch-neonRed/30">
                     <span class="w-2.5 h-2.5 rounded-full bg-twitch-neonRed"></span>
                     <span class="text-xs text-gray-300">منتهي:</span>
@@ -299,7 +306,7 @@
     <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex-grow w-full pb-32">
 
         <!-- Stats (mobile / tablet) -->
-        <div class="lg:hidden grid grid-cols-3 gap-2 mb-5 text-center text-xs">
+        <div class="lg:hidden grid grid-cols-4 gap-2 mb-5 text-center text-xs">
             <div role="button" tabindex="0" data-stat-filter="available" data-status="available" class="stat-btn rounded-2xl bg-twitch-neonGreen/10 border border-twitch-neonGreen/30 py-2">
                 <div class="text-gray-300">متاح</div>
                 <div id="stat-available-m" class="text-base font-bold text-twitch-neonGreen font-code">0</div>
@@ -307,6 +314,10 @@
             <div role="button" tabindex="0" data-stat-filter="soon" data-status="soon" class="stat-btn rounded-2xl bg-twitch-neonBlue/10 border border-twitch-neonBlue/30 py-2">
                 <div class="text-gray-300">قريباً</div>
                 <div id="stat-soon-m" class="text-base font-bold text-twitch-neonBlue font-code">0</div>
+            </div>
+            <div role="button" tabindex="0" data-stat-filter="update" data-status="update" class="stat-btn rounded-2xl bg-twitch-neonYellow/10 border border-twitch-neonYellow/30 py-2">
+                <div class="text-gray-300">تحديث</div>
+                <div id="stat-update-m" class="text-base font-bold text-twitch-neonYellow font-code">0</div>
             </div>
             <div role="button" tabindex="0" data-stat-filter="unavailable" data-status="unavailable" class="stat-btn rounded-2xl bg-twitch-neonRed/10 border border-twitch-neonRed/30 py-2">
                 <div class="text-gray-300">منتهي</div>
@@ -360,6 +371,7 @@
                     <button class="pill" data-status="all" type="button">الكل</button>
                     <button class="pill" data-status="available" type="button">🟢 متاح</button>
                     <button class="pill" data-status="soon" type="button">🔵 قريباً</button>
+                    <button class="pill" data-status="update" type="button">🟡 تحديث</button>
                     <button class="pill" data-status="unavailable" type="button">🔴 منتهي</button>
                 </div>
 
@@ -475,6 +487,11 @@
                     <p id="detail-desc" class="text-sm text-gray-200 leading-relaxed bg-black/20 p-4 rounded-2xl border border-white/10 whitespace-pre-line"></p>
                 </div>
 
+                <div id="detail-video-box" hidden>
+                    <button type="button" id="detail-video-btn" class="ios-button w-full px-4 py-3 rounded-2xl text-sm font-bold text-white bg-twitch-purple/30 hover:bg-twitch-purple/50 border border-twitch-purple/60">▶ تشغيل مقطع شرح الحصول على البادج</button>
+                    <div id="detail-video-player" hidden class="mt-3 rounded-2xl overflow-hidden border border-white/10 bg-black"></div>
+                </div>
+
                 <div class="bg-black/40 p-4 rounded-2xl border border-white/10 text-center">
                     <span id="detail-timer-label" class="text-xs text-gray-400 font-bold block mb-1">الوقت المتبقي:</span>
                     <div id="detail-timer" class="timer text-xl font-extrabold font-code text-twitch-neonBlue" dir="ltr">--</div>
@@ -512,6 +529,17 @@
                     <p class="text-[11px] text-gray-500">الصورة الأولى هي الأساسية وتظهر على الكرت. يتم تصغير الصور المرفوعة تلقائياً لتوفير مساحة التخزين.</p>
                 </div>
 
+                <div class="space-y-2" id="video-box">
+                    <label class="block text-xs font-bold text-gray-300">🎬 مقطع شرح الحصول على البادج (اختياري)</label>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <label class="ios-button cursor-pointer px-3.5 py-2 rounded-2xl text-xs font-bold text-white bg-white/10 border border-white/15">📁 رفع مقطع<input type="file" id="video-file" accept="video/mp4,video/webm" class="hidden"></label>
+                        <button type="button" id="video-clear" hidden class="ios-button px-3.5 py-2 rounded-2xl text-xs font-bold text-twitch-neonRed bg-twitch-neonRed/10 border border-twitch-neonRed/40">🗑 إزالة المقطع</button>
+                        <span id="video-name" class="text-[11px] text-twitch-neonGreen font-bold"></span>
+                    </div>
+                    <input type="text" id="video-url" class="field font-code" dir="ltr" placeholder="أو رابط مقطع (YouTube أو رابط mp4 مباشر)">
+                    <p class="text-[11px] text-gray-500">الرفع: mp4 أو webm بحجم أقل من 10 ميجا (مقطع 10–15 ثانية يكفي). الرابط ما ياخذ مساحة من الموقع.</p>
+                </div>
+
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label for="input-title" class="block text-xs font-bold text-gray-300 mb-1">اسم الشارة *</label>
@@ -536,6 +564,7 @@
                         <select id="input-status" class="field">
                             <option value="available">🟢 متاح (Available)</option>
                             <option value="soon">🔵 قريباً (Soon)</option>
+                            <option value="update">🟡 تحديث (Update)</option>
                             <option value="unavailable">🔴 منتهي (Unavailable)</option>
                         </select>
                     </div>
@@ -556,7 +585,7 @@
                             <input type="datetime-local" id="input-ends" class="field font-code" dir="ltr">
                         </div>
                     </div>
-                    <p id="auto-status-note" class="text-[11px] text-twitch-neonBlue">الحالة تتغير تلقائياً: قريباً ← متاح (لما يبدأ) ← منتهي (لما ينتهي). ما تحتاجين تعدلينها يدوي.</p>
+                    <p id="auto-status-note" class="text-[11px] text-twitch-neonBlue">الحالة تتغير تلقائياً: قريباً ← متاح (لما يبدأ) ← منتهي (لما ينتهي). ما تحتاجين تعدلينها يدوي. (لو اخترتي «تحديث» يبقى كما هو لين تغيّرينه.)</p>
                 </div>
 
                 <div>
@@ -771,6 +800,7 @@
     const STATUS = {
         available: { label: 'متاح', cls: 'bg-twitch-neonGreen/10 text-twitch-neonGreen border-twitch-neonGreen/40' },
         soon: { label: 'قريباً', cls: 'bg-twitch-neonBlue/10 text-twitch-neonBlue border-twitch-neonBlue/40' },
+        update: { label: 'تحديث', cls: 'bg-twitch-neonYellow/10 text-twitch-neonYellow border-twitch-neonYellow/40' },
         unavailable: { label: 'منتهي', cls: 'bg-twitch-neonRed/10 text-twitch-neonRed border-twitch-neonRed/40' }
     };
 
@@ -795,6 +825,7 @@
     // The real status of a badge right now (soon -> available -> expired by dates).
     function effStatus(b, now) {
         now = now || Date.now();
+        if (b.status === 'update') return 'update';
         const s = b.startsAt, e = b.endsAt;
         if (!s && !e) return b.status;
         if (s && now < s) return 'soon';
@@ -884,9 +915,9 @@
 
     /* ---------- Stats ---------- */
     function updateStats() {
-        const counts = { available: 0, soon: 0, unavailable: 0 };
+        const counts = { available: 0, soon: 0, update: 0, unavailable: 0 };
         badges.forEach(b => { const k = effStatus(b); if (counts[k] !== undefined) counts[k]++; });
-        ['available', 'soon', 'unavailable'].forEach(k => {
+        ['available', 'soon', 'update', 'unavailable'].forEach(k => {
             $('stat-' + k).textContent = counts[k];
             $('stat-' + k + '-m').textContent = counts[k];
         });
@@ -1069,7 +1100,7 @@
         statusEl.className = 'px-3 py-1 rounded-full text-xs font-bold border ' + st.cls;
         $('badge-detail-modal').dataset.status = stKey;
 
-        if (!b.startsAt && !b.endsAt) {
+        if (!b.startsAt && !b.endsAt && stKey !== 'update') {
             label.textContent = 'الموعد:';
             el.textContent = 'لم يُحدد موعد';
             el.className = 'timer text-base font-bold text-gray-400';
@@ -1081,6 +1112,10 @@
             label.textContent = 'ينتهي خلال:';
             el.textContent = formatRemaining(b.endsAt - now);
             el.className = 'timer text-xl font-extrabold font-code text-twitch-neonGreen';
+        } else if (stKey === 'update') {
+            label.textContent = 'الحالة:';
+            el.textContent = 'تحديث 🟡';
+            el.className = 'timer text-xl font-extrabold text-twitch-neonYellow';
         } else if (stKey === 'available') {
             label.textContent = 'الحالة:';
             el.textContent = 'متاح الآن';
@@ -1138,6 +1173,8 @@
         $('detail-req-box').hidden = !b.reqText;
         $('detail-req').textContent = b.reqText || '';
 
+        resetDetailVideo();
+        $('detail-video-box').hidden = !(b.videoUrl && parseVideo(b.videoUrl));
         updateDetailTimer();
         updateDetailCollect();
         $('badge-detail-modal').hidden = false;
@@ -1155,7 +1192,41 @@
     }
     $('detail-collect-btn').addEventListener('click', () => { if (detailId) toggleCollected(detailId); });
 
+    function resetDetailVideo() {
+        const box = $('detail-video-player');
+        box.innerHTML = '';
+        box.hidden = true;
+        $('detail-video-btn').hidden = false;
+    }
+    $('detail-video-btn').addEventListener('click', () => {
+        const b = badges.find(x => x.id === detailId);
+        const v = b && parseVideo(b.videoUrl);
+        if (!v) return;
+        const box = $('detail-video-player');
+        box.innerHTML = '';
+        let el;
+        if (v.type === 'yt') {
+            el = document.createElement('iframe');
+            el.src = 'https://www.youtube-nocookie.com/embed/' + v.id + '?autoplay=1&rel=0&playsinline=1';
+            el.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture; fullscreen');
+            el.setAttribute('allowfullscreen', '');
+            el.style.cssText = 'width:100%;aspect-ratio:16/9;border:0;display:block';
+        } else {
+            el = document.createElement('video');
+            el.src = v.url;
+            el.controls = true;
+            el.autoplay = true;
+            el.playsInline = true;
+            el.setAttribute('playsinline', '');
+            el.style.cssText = 'width:100%;max-height:60vh;display:block;background:#000';
+        }
+        box.appendChild(el);
+        box.hidden = false;
+        $('detail-video-btn').hidden = true;
+    });
+
     function closeDetail() {
+        resetDetailVideo();
         $('badge-detail-modal').hidden = true;
         detailId = null;
     }
@@ -1184,6 +1255,11 @@
             $('input-status').value = effStatus(b);
         }
 
+        formVideoFile = null; formVideoKept = '';
+        if (b && b.videoUrl) {
+            if (videoStoragePath(b.videoUrl)) formVideoKept = b.videoUrl; else $('video-url').value = b.videoUrl;
+        }
+        refreshVideoUI();
         renderImageSlots();
         syncStatusLock();
         $('badge-modal').hidden = false;
@@ -1191,11 +1267,39 @@
     }
     function syncStatusLock() {
         const auto = !!($('input-starts').value || $('input-ends').value);
-        $('input-status').disabled = auto;
+        $('input-status').disabled = false;
         $('auto-status-note').hidden = !auto;
     }
     $('input-starts').addEventListener('input', syncStatusLock);
     $('input-ends').addEventListener('input', syncStatusLock);
+
+    let formVideoFile = null;     // ملف مقطع جديد مختار
+    let formVideoKept = '';       // رابط المقطع الحالي (مرفوع عندنا) إذا ما انشال
+    function refreshVideoUI() {
+        const hasAny = !!(formVideoFile || formVideoKept || $('video-url').value.trim());
+        $('video-clear').hidden = !hasAny;
+        $('video-name').textContent = formVideoFile ? ('✅ ' + formVideoFile.name + ' (' + (formVideoFile.size / 1048576).toFixed(1) + ' MB)')
+            : (formVideoKept ? '✅ يوجد مقطع مرفوع' : '');
+    }
+    $('video-file').addEventListener('change', e => {
+        const f = e.target.files[0];
+        e.target.value = '';
+        if (!f) return;
+        if (!/^video\/(mp4|webm)$/.test(f.type)) { toast('الرجاء اختيار مقطع mp4 أو webm.', true); return; }
+        if (f.size > MAX_VIDEO_BYTES) { toast('المقطع كبير (' + (f.size / 1048576).toFixed(1) + ' MB). الحد 10 ميجا، صغّريه أو استخدمي رابط.', true); return; }
+        formVideoFile = f;
+        $('video-url').value = '';
+        refreshVideoUI();
+    });
+    $('video-url').addEventListener('input', () => {
+        if ($('video-url').value.trim()) { formVideoFile = null; formVideoKept = ''; }
+        refreshVideoUI();
+    });
+    $('video-clear').addEventListener('click', () => {
+        formVideoFile = null; formVideoKept = '';
+        $('video-url').value = '';
+        refreshVideoUI();
+    });
 
     function closeForm() { $('badge-modal').hidden = true; }
 
@@ -1308,9 +1412,14 @@
             reqText: $('input-req-text').value.trim(),
             description: $('input-description').value.trim(),
             startsAt: okStart,
-            endsAt: okEnd
+            endsAt: okEnd,
+            videoUrl: ''
         };
         if (!data.title || !data.code) { toast('الاسم والرمز مطلوبان.', true); return; }
+
+        const typedVideo = $('video-url').value.trim();
+        if (typedVideo && !parseVideo(typedVideo)) { toast('رابط المقطع لازم يبدأ بـ https://', true); return; }
+        if (typedVideo.length > 500) { toast('رابط المقطع طويل مرة.', true); return; }
 
         const submitBtn = e.target.querySelector('button[type="submit"]');
         submitBtn.disabled = true;
@@ -1318,7 +1427,12 @@
         submitBtn.textContent = 'جاري الحفظ...';
         try {
             data.images = await uploadImages(images);
+            const oldB = id ? badges.find(b => b.id === id) : null;
+            if (formVideoFile) data.videoUrl = await uploadVideoFile(formVideoFile);
+            else if (typedVideo) data.videoUrl = typedVideo;
+            else data.videoUrl = formVideoKept || '';
             const row = badgeToRow(data);
+            if (!data.videoUrl && !(oldB && oldB.videoUrl)) delete row.video_url;   // ما نلمس العمود إذا ما فيه مقطع
             const res = id
                 ? await sb.from('badges').update(row).eq('id', id).select().single()
                 : await sb.from('badges').insert(row).select().single();
@@ -1327,6 +1441,7 @@
             if (id) {
                 const old = badges.find(b => b.id === id);
                 if (old) removeFromStorage(badgeImages(old).filter(u => !saved.images.includes(u)));
+                if (old && old.videoUrl && old.videoUrl !== saved.videoUrl) removeVideos([old.videoUrl]);
             }
             badges = id ? badges.map(b => b.id === id ? saved : b) : [saved].concat(badges);
             renderGamePills();
@@ -1363,10 +1478,12 @@
             if (!res.data || res.data.length === 0) throw new Error('permission denied');
             const gone = new Set(res.data.map(r => r.id));
             const removedImgs = [];
-            badges.forEach(b => { if (gone.has(b.id)) removedImgs.push.apply(removedImgs, badgeImages(b)); });
+            const removedVids = [];
+            badges.forEach(b => { if (gone.has(b.id)) { removedImgs.push.apply(removedImgs, badgeImages(b)); if (b.videoUrl) removedVids.push(b.videoUrl); } });
             badges = badges.filter(b => !gone.has(b.id));
             ids.forEach(i => selectedBadgeIds.delete(i));
             removeFromStorage(removedImgs);
+            removeVideos(removedVids);
             renderGamePills();
             return true;
         } catch (err) {
@@ -1697,7 +1814,8 @@
             images: imgs, imageUrl: imgs[0] || '',
             reqText: r.req_text || '', description: r.description || '',
             startsAt: r.starts_at ? Date.parse(r.starts_at) : null,
-            endsAt: r.ends_at ? Date.parse(r.ends_at) : null
+            endsAt: r.ends_at ? Date.parse(r.ends_at) : null,
+            videoUrl: r.video_url || ''
         };
     }
     function badgeToRow(b) {
@@ -1707,7 +1825,8 @@
             images: b.images || [],
             req_text: b.reqText || null, description: b.description || null,
             starts_at: b.startsAt ? new Date(b.startsAt).toISOString() : null,
-            ends_at: b.endsAt ? new Date(b.endsAt).toISOString() : null
+            ends_at: b.endsAt ? new Date(b.endsAt).toISOString() : null,
+            video_url: b.videoUrl || null
         };
     }
 
@@ -1727,6 +1846,34 @@
         const out = [];
         for (const u of list) out.push(u.startsWith('data:') ? await uploadDataUrl(u) : u);
         return out;
+    }
+    const VIDEO_BUCKET = 'badge-videos';
+    const MAX_VIDEO_BYTES = 10 * 1024 * 1024;
+    function videoStoragePath(url) {
+        const marker = '/storage/v1/object/public/' + VIDEO_BUCKET + '/';
+        const i = String(url || '').indexOf(marker);
+        return i === -1 ? null : decodeURIComponent(String(url).slice(i + marker.length).split('?')[0]);
+    }
+    function removeVideos(urls) {
+        try {
+            const paths = (urls || []).map(videoStoragePath).filter(Boolean);
+            if (paths.length) sb.storage.from(VIDEO_BUCKET).remove(paths);   // best effort
+        } catch (e) { /* ignore */ }
+    }
+    async function uploadVideoFile(file) {
+        const ext = /webm/i.test(file.type) ? 'webm' : 'mp4';
+        const rnd = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now() + '-' + Math.random().toString(36).slice(2));
+        const path = rnd + '.' + ext;
+        const up = await sb.storage.from(VIDEO_BUCKET).upload(path, file, { contentType: file.type || 'video/mp4', cacheControl: '31536000' });
+        if (up.error) throw up.error;
+        return sb.storage.from(VIDEO_BUCKET).getPublicUrl(path).data.publicUrl;
+    }
+    function parseVideo(url) {
+        const u = String(url || '').trim();
+        if (!/^https:\/\//i.test(u)) return null;
+        let m = u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([A-Za-z0-9_-]{11})/);
+        if (m) return { type: 'yt', id: m[1] };
+        return { type: 'file', url: u };
     }
     function storagePath(url) {
         const marker = '/storage/v1/object/public/' + BUCKET + '/';
@@ -2036,7 +2183,7 @@
                     const row = badgeToRow({
                         title: String(b.title).slice(0, 80),
                         code: String(b.code || '#').slice(0, 20),
-                        status: ['available', 'soon', 'unavailable'].includes(b.status) ? b.status : 'available',
+                        status: ['available', 'soon', 'unavailable', 'update'].includes(b.status) ? b.status : 'available',
                         category: catIds.has(b.category) ? b.category : '',
                         gameName: (b.gameName || '').trim().slice(0, 60),
                         images: finalImgs,

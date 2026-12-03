@@ -328,7 +328,7 @@
         <!-- Staff bar -->
         <section id="staff-bar" class="staff-only ios-glass rounded-3xl p-3 mb-5 flex flex-wrap items-center gap-2" aria-label="أدوات المشرفين">
             <span class="text-xs font-bold text-twitch-neonGreen ml-2">🛡️ <span id="staff-role-label">مشرف</span></span>
-            <button id="toggle-select-mode-btn" type="button" class="ios-button bg-white/10 hover:bg-white/20 text-white font-bold px-3.5 py-2 rounded-2xl border border-white/15 text-xs flex items-center gap-2">
+            <button id="toggle-select-mode-btn" type="button" class="owner-only ios-button bg-white/10 hover:bg-white/20 text-white font-bold px-3.5 py-2 rounded-2xl border border-white/15 text-xs flex items-center gap-2">
                 <span data-icon="checkSquare" data-cls="w-4 h-4 text-twitch-neonGreen"></span>
                 <span id="select-mode-btn-text">تحديد وحذف جماعي</span>
             </button>
@@ -599,7 +599,7 @@
                 </div>
 
                 <div class="pt-4 border-t border-white/10 flex items-center justify-between gap-3 flex-wrap">
-                    <button type="button" id="delete-btn" hidden class="ios-button px-4 py-2 rounded-2xl text-xs font-bold text-twitch-neonRed bg-twitch-neonRed/10 border border-twitch-neonRed/40 hover:bg-twitch-neonRed/20 flex items-center gap-1.5">
+                    <button type="button" id="delete-btn" hidden class="owner-only ios-button px-4 py-2 rounded-2xl text-xs font-bold text-twitch-neonRed bg-twitch-neonRed/10 border border-twitch-neonRed/40 hover:bg-twitch-neonRed/20 flex items-center gap-1.5">
                         <span data-icon="trash" data-cls="w-3.5 h-3.5"></span>
                         <span id="delete-label">حذف الشارة</span>
                     </button>
@@ -1601,7 +1601,7 @@
                     '<span class="text-sm font-bold text-white truncate">' + esc(g) + '</span>' +
                     '<span class="text-[11px] text-gray-500 font-code">(' + count + ')</span>' +
                 '</div>' +
-                '<button type="button" data-del-game="' + i + '" aria-label="حذف اللعبة" class="p-1.5 rounded-lg text-twitch-neonRed hover:bg-twitch-neonRed/15">' + svg('trash', 'w-4 h-4') + '</button>' +
+                '<button type="button" data-del-game="' + i + '" aria-label="حذف اللعبة" class="owner-only p-1.5 rounded-lg text-twitch-neonRed hover:bg-twitch-neonRed/15">' + svg('trash', 'w-4 h-4') + '</button>' +
             '</li>';
         }).join('') : (q ? '' : '<li class="text-xs text-gray-400 text-center py-4">لا توجد ألعاب. أضف لعبة جديدة من الأعلى.</li>');
     }
@@ -1666,7 +1666,7 @@
                     '<span class="text-sm font-bold text-white truncate">' + esc(c.label) + '</span>' +
                     '<span class="text-[11px] text-gray-500 font-code">(' + count + ')</span>' +
                 '</div>' +
-                '<button type="button" data-del-cat="' + esc(c.id) + '" aria-label="حذف الفئة" class="p-1.5 rounded-lg text-twitch-neonRed hover:bg-twitch-neonRed/15">' + svg('trash', 'w-4 h-4') + '</button>' +
+                '<button type="button" data-del-cat="' + esc(c.id) + '" aria-label="حذف الفئة" class="owner-only p-1.5 rounded-lg text-twitch-neonRed hover:bg-twitch-neonRed/15">' + svg('trash', 'w-4 h-4') + '</button>' +
             '</li>';
         }).join('') : '<li class="text-xs text-gray-400 text-center py-4">لا توجد فئات. أضف فئة جديدة من الأعلى.</li>';
     }
@@ -1945,7 +1945,7 @@
         document.body.classList.toggle('is-staff', !!staffRole);
         document.body.classList.toggle('is-owner', staffRole === 'owner');
         $('staff-role-label').textContent = staffRole === 'owner' ? 'المالكة' : 'مشرف';
-        if (!staffRole && isSelectMode) setSelectMode(false);
+        if (staffRole !== 'owner' && isSelectMode) setSelectMode(false);
         updateImportBtn();
         refreshInbox();
         render();

@@ -844,8 +844,8 @@
     let games = [];
     let selectedBadgeIds = new Set();
     let isSelectMode = false;
-    let statusFilter = 'all';
-    let categoryFilter = 'all';
+    const statusSel = new Set();     // حالات مختارة (فاضي = الكل)
+    const categorySel = new Set();   // فئات مختارة (فاضي = الكل)
     let gameFilter = 'all';
     let collectFilter = 'all';
     let loadState = 'loading';
@@ -924,11 +924,24 @@
     }
 
     /* ---------- Filtering ---------- */
+    const STATUS_RANK = { available: 0, soon: 1, update: 2, unavailable: 3 };
+    function sortBadges(list) {
+        const now = Date.now();
+        const big = Number.MAX_SAFE_INTEGER;
+        return list.map((b, i) => ({ b: b, i: i, st: effStatus(b, now) })).sort((x, y) => {
+            if (x.st !== y.st) return STATUS_RANK[x.st] - STATUS_RANK[y.st];
+            let d = 0;
+            if (x.st === 'available') d = (x.b.endsAt || big) - (y.b.endsAt || big);          // الأقرب انتهاءً أولاً
+            else if (x.st === 'soon') d = (x.b.startsAt || big) - (y.b.startsAt || big);       // الأقرب تفعيلاً أولاً
+            else if (x.st === 'unavailable') d = (y.b.endsAt || 0) - (x.b.endsAt || 0);        // الأحدث انتهاءً أولاً
+            return d !== 0 ? d : x.i - y.i;
+        }).map(x => x.b);
+    }
     function getFiltered() {
         const q = searchQuery.trim().toLowerCase();
-        return badges.filter(b => {
-            if (statusFilter !== 'all' && effStatus(b) !== statusFilter) return false;
-            if (categoryFilter !== 'all' && b.category !== categoryFilter) return false;
+        return sortBadges(badges).filter(b => {
+            if (statusSel.size && !statusSel.has(effStatus(b))) return false;
+            if (categorySel.size && !categorySel.has(b.category)) return false;
             if (gameFilter !== 'all' && (b.gameName || '') !== gameFilter) return false;
             if (collectFilter === 'yes' && !collected.has(b.id)) return false;
             if (collectFilter === 'no' && collected.has(b.id)) return false;
@@ -941,9 +954,9 @@
     }
 
     function updatePressedStates() {
-        document.querySelectorAll('#status-filters [data-status]').forEach(p => p.setAttribute('aria-pressed', String(p.dataset.status === statusFilter)));
-        document.querySelectorAll('[data-stat-filter]').forEach(p => p.setAttribute('aria-pressed', String(p.dataset.statFilter === statusFilter)));
-        document.querySelectorAll('#category-pills [data-category]').forEach(p => p.setAttribute('aria-pressed', String(p.dataset.category === categoryFilter)));
+        document.querySelectorAll('#status-filters [data-status]').forEach(p => p.setAttribute('aria-pressed', String(p.dataset.status === 'all' ? statusSel.size === 0 : statusSel.has(p.dataset.status))));
+        document.querySelectorAll('[data-stat-filter]').forEach(p => p.setAttribute('aria-pressed', String(statusSel.has(p.dataset.statFilter))));
+        document.querySelectorAll('#category-pills [data-category]').forEach(p => p.setAttribute('aria-pressed', String(p.dataset.category === 'all' ? categorySel.size === 0 : categorySel.has(p.dataset.category))));
         document.querySelectorAll('#collect-filters [data-collect-filter]').forEach(p => p.setAttribute('aria-pressed', String(p.dataset.collectFilter === collectFilter)));
         document.querySelectorAll('#game-pills [data-game]').forEach(p => p.setAttribute('aria-pressed', String(p.dataset.game === gameFilter)));
         $('view-grid-btn').setAttribute('aria-pressed', String(viewMode === 'grid'));
@@ -1554,7 +1567,7 @@
 
     function toggleStatFilter(el) {
         const k = el.dataset.statFilter;
-        statusFilter = (statusFilter === k) ? 'all' : k;
+        if (statusSel.has(k)) statusSel.delete(k); else statusSel.add(k);
         render();
     }
     document.querySelectorAll('[data-stat-filter]').forEach(el => {
@@ -1565,13 +1578,17 @@
     $('status-filters').addEventListener('click', e => {
         const btn = e.target.closest('[data-status]');
         if (!btn) return;
-        statusFilter = btn.dataset.status;
+        const k = btn.dataset.status;
+        if (k === 'all') statusSel.clear();
+        else if (statusSel.has(k)) statusSel.delete(k); else statusSel.add(k);
         render();
     });
     $('category-filters').addEventListener('click', e => {
         const btn = e.target.closest('[data-category]');
         if (!btn) return;
-        categoryFilter = btn.dataset.category;
+        const k = btn.dataset.category;
+        if (k === 'all') categorySel.clear();
+        else if (categorySel.has(k)) categorySel.delete(k); else categorySel.add(k);
         render();
     });
 
@@ -1678,7 +1695,7 @@
     }
     function closeCats() { $('cats-modal').hidden = true; }
     function refreshCategoryUI() {
-        if (categoryFilter !== 'all' && !categories.some(c => c.id === categoryFilter)) categoryFilter = 'all';
+        Array.from(categorySel).forEach(id => { if (!categories.some(c => c.id === id)) categorySel.delete(id); });
         renderCategoryPills();
         render();
     }
@@ -1730,8 +1747,8 @@
     $('view-list-btn').addEventListener('click', () => setView('list'));
 
     function resetFilters() {
-        statusFilter = 'all';
-        categoryFilter = 'all';
+        statusSel.clear();
+        categorySel.clear();
         gameFilter = 'all';
         collectFilter = 'all';
         searchQuery = '';
